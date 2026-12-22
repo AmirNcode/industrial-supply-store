@@ -1,9 +1,12 @@
 import "server-only";
 import { DEFAULT_TILES, HOME_KEY, validSelection, type HomeSelection } from "@/lib/homeTiles";
 import { cache } from "react";
+import type { PendingQuery, Row } from "postgres";
 import { sql } from "./index";
 import type { SpecBag, PriceTier, ProductDocument } from "./schema";
 import type { SoldBy } from "@/lib/soldBy";
+import { persianNames } from "@/lib/locale";
+import { STORED_FOLD, foldSearch, persianTsQuery } from "@/lib/searchText";
 
 export type CategoryRow = {
   id: number;
@@ -453,7 +456,7 @@ export type Suggestion =
   | { type: "product"; partNumber: string; slug: string; nameEn: string; nameFa: string };
 
 export async function suggest(q: string, limit = 8): Promise<Suggestion[]> {
-  const term = q.trim();
+  const term = foldSearch(q);
   if (term.length < 2) return [];
 
   const [cats, fams, prods] = await Promise.all([
@@ -462,12 +465,28 @@ export async function suggest(q: string, limit = 8): Promise<Suggestion[]> {
         SELECT ${CATEGORY_COLS},
                greatest(
                  catalog_search_rank(${term}, c.name_en),
-                 catalog_search_rank(${term}, c.name_fa)
+                 catalog_search_rank(${term}, ${foldedFa(shownNameFa("c"))})
                ) AS relevance
         FROM categories c
         WHERE ${CATEGORY_VISIBLE}
       )
       SELECT path, "nameEn", "nameFa", "productCount" AS count
+/**
+ * The Persian name a page shows for a row, as `pick` in lib/locale.ts decides
+ * it: a name imported in English only is shown in Persian, and matching the
+ * stored column alone would find nothing for the very words on the page.
+ */
+const PERSIAN_NAMES = JSON.stringify(Object.fromEntries(persianNames));
+const shownNameFa = (row: "c" | "f") => sql`
+  CASE WHEN btrim(${sql(row)}.name_fa) IN ('', btrim(${sql(row)}.name_en))
+    THEN COALESCE(${PERSIAN_NAMES}::text::jsonb ->> lower(btrim(${sql(row)}.name_en)), ${sql(row)}.name_fa)
+    ELSE ${sql(row)}.name_fa
+  END
+`;
+
+/** A stored Persian text in the spelling `foldSearch` gives a search. */
+const foldedFa = (text: PendingQuery<Row[]>) => sql`translate(${text}, ${STORED_FOLD.from}, ${STORED_FOLD.to})`;
+
       FROM ranked
       WHERE relevance > 0 AND "productCount" > 0
       ORDER BY relevance DESC, count DESC
@@ -479,7 +498,7 @@ export async function suggest(q: string, limit = 8): Promise<Suggestion[]> {
                f.product_count AS count,
                greatest(
                  catalog_search_rank(${term}, f.name_en),
-                 catalog_search_rank(${term}, f.name_fa)
+                 catalog_search_rank(${term}, ${foldedFa(shownNameFa("f"))})
                ) AS relevance
         FROM product_families f
         JOIN categories c ON c.id = f.category_id
@@ -532,7 +551,7 @@ export type SearchResults = {
 };
 
 export async function search(q: string): Promise<SearchResults> {
-  const term = q.trim();
+  const term = foldSearch(q);
   if (!term) return { families: [], categories: [], products: [], total: 0 };
 
   const [families, categories, products] = await Promise.all([
@@ -541,9 +560,9 @@ export async function search(q: string): Promise<SearchResults> {
         SELECT ${FAMILY_COLS}, c.path AS "categoryPath",
                greatest(
                  catalog_search_rank(${term}, f.name_en),
-                 catalog_search_rank(${term}, f.name_fa),
+                 catalog_search_rank(${term}, ${foldedFa(shownNameFa("f"))}),
                  catalog_search_rank(${term}, f.desc_en) * 0.8,
-                 catalog_search_rank(${term}, f.desc_fa) * 0.8
+                 catalog_search_rank(${term}, ${foldedFa(sql`f.desc_fa`)}) * 0.8
                ) AS relevance
         FROM product_families f
         JOIN categories c ON c.id = f.category_id
@@ -555,6 +574,8 @@ export async function search(q: string): Promise<SearchResults> {
              "productCount", "categoryPath"
       FROM ranked
       WHERE relevance > 0 AND "productCount" > 0
+  const persian = persianTsQuery(q);
+  const words = persian === null ? sql`catalog_prefix_tsquery(${term})` : sql`to_tsquery('simple', ${persian})`;
       ORDER BY relevance DESC, "productCount" DESC
       LIMIT 40
     `,
@@ -563,7 +584,7 @@ export async function search(q: string): Promise<SearchResults> {
         SELECT ${CATEGORY_COLS},
                greatest(
                  catalog_search_rank(${term}, c.name_en),
-                 catalog_search_rank(${term}, c.name_fa)
+                 catalog_search_rank(${term}, ${foldedFa(shownNameFa("c"))})
                ) AS relevance
         FROM categories c
         WHERE ${CATEGORY_VISIBLE}
@@ -582,9 +603,9 @@ export async function search(q: string): Promise<SearchResults> {
           SELECT f.id,
                  greatest(
                    catalog_search_rank(${term}, f.name_en),
-                   catalog_search_rank(${term}, f.name_fa),
+                   catalog_search_rank(${term}, ${foldedFa(shownNameFa("f"))}),
                    catalog_search_rank(${term}, f.desc_en) * 0.8,
-                   catalog_search_rank(${term}, f.desc_fa) * 0.8
+                   catalog_search_rank(${term}, ${foldedFa(sql`f.desc_fa`)}) * 0.8
                  ) AS relevance
           FROM product_families f
           JOIN categories c ON c.id = f.category_id
@@ -613,7 +634,7 @@ export async function search(q: string): Promise<SearchResults> {
         SELECT p.id, 0.82::real AS relevance, 0::real AS part_relevance
         FROM products p
         WHERE to_tsvector('simple', catalog_search_words(p.search_text))
-                @@ catalog_prefix_tsquery(${term})
+                @@ ${words}
 
         UNION ALL
 
@@ -623,7 +644,7 @@ export async function search(q: string): Promise<SearchResults> {
         SELECT p.id, 0.82::real AS relevance, 0::real AS part_relevance
         FROM products p
         WHERE to_tsvector('simple', p.search_text)
-                @@ catalog_prefix_tsquery(${term})
+                @@ ${words}
       ), ranked AS (
         SELECT id, max(relevance) AS relevance,
                max(part_relevance) AS part_relevance

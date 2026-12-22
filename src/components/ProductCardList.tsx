@@ -5,7 +5,7 @@ import { AddToCartRow } from "./AddToCartRow";
 import { InCartQty } from "./InCartQty";
 import { CatalogImage } from "./CatalogImage";
 import { ProductDetails } from "./ProductDetails";
-import { getDict, pick, type Locale } from "@/lib/i18n";
+import { getDict, familyLabel, pick, type Locale } from "@/lib/i18n";
 import { ADD_TO_CART_TEXT, IN_CART_TEXT, textFor } from "@/lib/clientText";
 import {
   formatPrice,
@@ -170,9 +170,7 @@ export function ProductCardList({
       {products.map((p) => {
         const base = p.priceCents;
         const name = p.familyEn
-          ? locale === "fa"
-            ? p.familyFa
-            : p.familyEn
+          ? familyLabel({ familyEn: p.familyEn, familyFa: p.familyFa ?? "" }, locale)
           : familyName;
         const parts = summarise(p);
         const hasSummary = parts.length > 0;

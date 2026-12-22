@@ -5,7 +5,7 @@ import { CategorySidebar } from "@/components/CategorySidebar";
 import { CatalogImage } from "@/components/CatalogImage";
 import { StatsEvent } from "@/components/StatsEvent";
 import { searchTermForStats } from "@/lib/statsTracker";
-import { isLocale, getDict, pick, type Locale } from "@/lib/i18n";
+import { isLocale, getDict, familyLabel, pick, type Locale } from "@/lib/i18n";
 import { customerCurrencyFor, formatInt, formatPrice, isPriceOnRequest } from "@/lib/money";
 import { getFxRate, getPriceDisplayMode } from "@/lib/fx";
 import { REQUEST_LIMITS, boundedString } from "@/lib/requestLimits";
@@ -104,7 +104,7 @@ export default async function SearchPage({
                           {p.partNumber}
                         </span>
                       </td>
-                      <td>{locale === "fa" ? p.familyFa : p.familyEn}</td>
+                      <td>{familyLabel(p, l)}</td>
                       <td className="num tech tech-num">
                         {isPriceOnRequest(p.priceCents)
                           ? t.cartRequestQuoteCell

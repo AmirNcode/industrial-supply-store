@@ -6,7 +6,7 @@ import { holdStockForOrder } from "./inventoryQueries";
 import { FAMILY_VISIBLE } from "./queries";
 import type { CartLine } from "@/lib/cart";
 import { unitPriceAt } from "@/lib/cart";
-import type { Locale } from "@/lib/i18n";
+import { familyLabel, type Locale } from "@/lib/locale";
 import { quoteCartFingerprint } from "@/lib/quoteSubmission";
 import { exceedsOrderLimit } from "@/lib/invoice";
 import type { Currency } from "@/lib/money";
@@ -205,7 +205,7 @@ export async function submitOrderFromCartInTransaction(
       return {
         product_id: item.productId,
         part_number: line.partNumber,
-        family_name: input.locale === "fa" ? line.familyFa : line.familyEn,
+        family_name: familyLabel(line, input.locale),
         specs_snapshot: line.specs,
         qty: item.qty,
         unit_price_cents: item.unitPriceCents,

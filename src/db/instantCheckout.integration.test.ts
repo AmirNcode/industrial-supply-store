@@ -120,6 +120,7 @@ async function fixture(specs: ProductSpec[]) {
       cartId?: string;
       submissionKey?: string;
       fingerprint?: string;
+      locale?: "en" | "fa";
     } = {},
   ): Promise<SubmitOrderResult> {
     const cartId = options.cartId ?? (await cart(lines));
@@ -127,7 +128,7 @@ async function fixture(specs: ProductSpec[]) {
       cartId,
       cartFingerprint: options.fingerprint ?? fingerprint(lines, options.shelf ?? specs.map((s) => s.available)),
       submissionKey: options.submissionKey ?? randomUUID(),
-      locale: "en",
+      locale: options.locale ?? "en",
       currency: "USD",
       userId: null,
       placedByRepId: null,
@@ -226,6 +227,28 @@ test("instant cart: one pish-factor order, no number, rate and VAT locked, stock
     assert.deepEqual(await fx.stock(1), { available: 3, onHold: 2, sold: 0 });
     assert.ok((await fx.lines(order.id)).every((l) => !l.backorder));
     await fx.assertLedger();
+  } finally {
+    await fx.cleanup();
+  }
+});
+
+test("a Persian order names its family as the store does, and keeps a name sales typed", async () => {
+  assertLocalDatabase();
+  const fx = await fixture([{ priceCents: 100, available: 10 }]);
+  const rename = (en: string, fa: string) =>
+    sql`UPDATE product_families SET name_en = ${en}, name_fa = ${fa} WHERE slug = ${`${fx.marker}-f`}`;
+  const familyOn = async (locale: "en" | "fa") => {
+    const { ref } = created(await fx.submit([{ product: 0, qty: 1 }], { locale, shelf: [(await fx.stock(0)).available] }));
+    const [row] = await sql<{ name: string }[]>`
+      SELECT i.family_name AS name FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.ref = ${ref}`;
+    return row.name;
+  };
+  try {
+    await rename("Strainer", "Strainer");
+    assert.equal(await familyOn("fa"), "صافی صنعتی");
+    assert.equal(await familyOn("en"), "Strainer");
+    await rename("Strainer", "فیلتر ویژه");
+    assert.equal(await familyOn("fa"), "فیلتر ویژه");
   } finally {
     await fx.cleanup();
   }
