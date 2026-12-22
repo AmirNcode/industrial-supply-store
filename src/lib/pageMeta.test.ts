@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { getDict } from "./i18n";
 import { META_DESCRIPTION_MAX, clampDescription, familyDescription, fillMeta } from "./pageMeta";
 
 test("a short description is kept whole", () => {
@@ -29,4 +30,15 @@ test("a family with no short description is described by its name", () => {
     familyDescription("{desc}. {count} models.", "  ", "API 6A Gate Valve", "10"),
     "API 6A Gate Valve. 10 models.",
   );
+});
+
+test("the English snippets read correctly for a family with a single part", () => {
+  const { metaFamily, metaCategory } = getDict("en");
+  for (const line of [
+    familyDescription(metaFamily, "", "Strainer", "1"),
+    fillMeta(metaCategory, { name: "Filtering", count: "1" }),
+  ]) {
+    assert.match(line, /\b1\b/);
+    assert.doesNotMatch(line, /\b1 (?:industrial )?(?:options|parts|models|sizes)\b/);
+  }
 });

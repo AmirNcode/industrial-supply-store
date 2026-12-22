@@ -31,8 +31,8 @@ const en = {
   catalogTitle: "Industrial valves, pumps, filters and pressure regulators",
   metaDescription: "Browse industrial valves, pumps, filters, regulators and raw materials. Compare specifications, check availability and request a quote from TEMEX.",
   // Search-result snippets (lib/pageMeta.ts). {count} is the number of parts.
-  metaFamily: "{desc}. {count} options. Compare specifications and request pricing from TEMEX.",
-  metaCategory: "{name}: {count} industrial parts. Compare specifications and request pricing from TEMEX.",
+  metaFamily: "{desc}. Options listed: {count}. Compare specifications and request pricing from TEMEX.",
+  metaCategory: "{name}. Industrial parts listed: {count}. Compare specifications and request pricing from TEMEX.",
   metaListTitle: "All {name} products",
   brandPromise:
     "Quality tools, equipment and materials, delivered fast — with a money-back guarantee on everything we sell.",

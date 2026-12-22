@@ -23,7 +23,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  return { title: getDict(locale).catalogTitle, alternates: pageAlternates(locale, "") };
+  const t = getDict(locale);
+  return {
+    // Written out in full: the layout's title template reaches the pages below
+    // it but not this one, which is in the layout's own segment, so a bare
+    // title here drops the brand from the tab and from search results.
+    title: { absolute: `${t.catalogTitle} | ${t.brand}` },
+    alternates: pageAlternates(locale, ""),
+  };
 }
 
 export default async function HomePage({
