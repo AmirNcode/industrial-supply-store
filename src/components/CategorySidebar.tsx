@@ -37,7 +37,7 @@ export async function CategorySidebar({
         {heading ?? t.chooseCategory}
       </h2>
       <ul>
-        {cats.map((c) => {
+        {cats.filter((c) => c.productCount > 0).map((c) => {
           const active = c.slug === activeRoot;
           return (
             <li key={c.id}>

@@ -1,0 +1,48 @@
+node_modules
+.next
+out
+playwright-report
+test-results
+# Holds secrets and connection strings — copy .env.example to .env locally.
+# .env.example is the only one committed.
+.env*
+!.env.example
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store
+.vercel
+
+# Machine-local Docker port overrides. The documented setup is in
+# docker-compose.yml; override locally when another project holds the port.
+docker-compose.override.yml
+
+# `vercel env pull` output — carries real project keys.
+venv.txt
+
+# Finished plans, specs, reviews, design handoffs and brand originals. Kept on
+# this machine for reference, out of git and out of agents' code search: the
+# plans hold stale copies of source files that every search used to return.
+.archive/
+
+# Plans that agent workflows write while a feature is in progress. Local only,
+# for the same reason; move one into .archive/ when its work has shipped.
+docs/superpowers/
+
+# Design prototypes dropped into docs/ while a screen is being built.
+docs/design_handoff_*/
+docs/*-handoff/
+
+# Local files for testing and debugging. Not part of the project.
+other_ignore/
+# Database backups hold customer data; they never leave this machine.
+db_backups/
+
+# Local operator tools (e.g. the free-tier usage check). Not part of the app,
+# never deployed; see local-tools/usage-check/README.md on this machine.
+local-tools/
+
+# Search Console exports (CSV) pulled down to diagnose indexing. Owner's
+# working copies; nothing in the app reads them.
+google-indexing/
+public/catalog-preview/
+.claude/

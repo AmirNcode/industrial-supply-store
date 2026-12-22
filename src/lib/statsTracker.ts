@@ -236,6 +236,8 @@ export function recorderSettings(upstream: unknown): Record<string, unknown> {
 export const STATS_RECORDER_LOADER_JS = `(function () {
   if (${JSON.stringify(STATS_DOMAINS.split(","))}.indexOf(location.hostname) < 0) return;
   if (${STAFF_PATH}.test(location.pathname)) return;
+  // Match the opt-out honored by the pinned Umami page tracker.
+  try { if (globalThis.localStorage?.getItem("umami.disabled")) return; } catch { return; }
   var s = document.createElement("script");
   s.src = "/stats/recorder.js";
   s.defer = true;

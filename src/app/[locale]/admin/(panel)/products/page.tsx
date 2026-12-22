@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/admin";
 import { notFound } from "next/navigation";
@@ -34,6 +35,9 @@ export default async function AdminProductsPage({
           {t.importReadOnly}
         </p>
       )}
+      <Link prefetch={false} className="mb-3 inline-block text-sm font-bold underline" href={`/${l}/admin/products/home`}>
+        {t.homeTiles}
+      </Link>
       {/* Phones only, until the phone flow has replaced the hidden desktop
           card; globals.css hides it on desktop and once `.mtx` is up. */}
       <p className="taxonomy-mobile-wait">{t.taxonomyLoading}</p>

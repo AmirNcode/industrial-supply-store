@@ -241,3 +241,17 @@ test("recordings keep no query string but campaign tags, and no order reference 
   assert.equal(scrubStatsString("Need help? Call us"), "Need help? Call us");
 });
 
+
+test("Umami browser exclusion also disables session recording", () => {
+  const run = new Function("location", "globalThis", "document", STATS_RECORDER_LOADER_JS);
+  const loaded = (disabled: string | null) => {
+    let scripts = 0;
+    run({ hostname: "www.temex.ir", pathname: "/fa" }, {
+      localStorage: { getItem: (key: string) => key === "umami.disabled" ? disabled : null },
+    }, { createElement: () => ({ setAttribute() {} }), head: { appendChild: () => { scripts += 1; } } });
+    return scripts;
+  };
+  assert.equal(loaded("1"), 0);
+  // Without the opt-out the same visit does record, or the check above proves nothing.
+  assert.equal(loaded(null), 1);
+});

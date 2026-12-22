@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import type { Locale } from "@/lib/locale";
+import { pick, type Locale } from "@/lib/locale";
 import type { SEARCH_BAR_TEXT, TextFor } from "@/lib/clientText";
 import type { Suggestion } from "@/db/queries";
 import { REQUEST_LIMITS } from "@/lib/requestLimits";
@@ -144,7 +144,7 @@ function LiveSearchBar({ locale, t }: SearchBarProps) {
   }
 
   function labelFor(s: Suggestion): string {
-    return locale === "fa" ? s.nameFa : s.nameEn;
+    return pick(s, "name", locale);
   }
 
   function go(s: Suggestion) {

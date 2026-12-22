@@ -1,3 +1,4 @@
+import { BrowserStatsSetting } from "./BrowserStatsSetting";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
 import { DEMO_MODE } from "@/lib/demo";
@@ -373,6 +374,8 @@ export default async function AdminSettingsPage({
         effectiveRate={rate}
         disabled={DEMO_MODE}
       />
+
+      <BrowserStatsSetting locale={l} />
 
       <section className="mb-4 mt-4 border border-[var(--color-rule)] p-3">
         <h2 className="mb-1 text-[13px] font-bold">{t.adminSessions}</h2>

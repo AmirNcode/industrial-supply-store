@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { permanentRedirect, notFound } from "next/navigation";
 import {
   getFamilyBySlug,
   getSpecDefs,
@@ -24,6 +24,7 @@ import { CatalogHeadReveal } from "@/components/CatalogHeadReveal";
 import { calloutArt, paragraphs } from "@/lib/catalogCallout";
 import { isLocale, getDict, pick, type Locale } from "@/lib/i18n";
 import { familyDescription } from "@/lib/pageMeta";
+import { retiredFamilySlugs } from "@/lib/siteDomains";
 import { pageAlternates } from "@/lib/siteDomains";
 import { MOBILE_FILTER_TEXT, textFor } from "@/lib/clientText";
 import {
@@ -104,7 +105,19 @@ export default async function FamilyPage({
 
   const sp = await searchParams;
   const family = await getFamilyBySlug(slug);
-  if (!family) notFound();
+  if (!family) {
+    // A published family always wins, including older self-hosted catalogs.
+    const replacement = retiredFamilySlugs.get(slug);
+    if (replacement && (await getFamilyBySlug(replacement))?.productCount) {
+      const query = new URLSearchParams();
+      for (const [key, value] of Object.entries(sp)) {
+        if (typeof value === "string") query.append(key, value);
+        else value?.forEach((item) => query.append(key, item));
+      }
+      permanentRedirect(`/${l}/f/${replacement}${query.size ? "?" + query : ""}`);
+    }
+    notFound();
+  }
 
   const filters = parseFilters(sp);
   const base = `/${l}/f/${slug}`;

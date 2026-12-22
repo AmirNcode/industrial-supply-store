@@ -12,7 +12,7 @@ import { sitemapEntries, sitemapXml } from "@/lib/siteDomains";
  * capped: the first deploy of the sitemap (2026-11-25) failed with
  * `EMAXCONNSESSION` on exactly that read. Here the build never touches the
  * database; the first request builds it and Vercel's CDN serves that copy for
- * an hour, so it costs two small reads an hour at most, not one per crawler
+ * an hour, so it costs one small read per language per hour, not one per crawler
  * visit. New families need no edit — they appear on the next refresh.
  */
 const CACHE_SECONDS = 3600;

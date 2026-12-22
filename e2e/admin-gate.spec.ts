@@ -19,6 +19,7 @@ const ADMIN_PATHS = [
   "/en/admin/reps",
   "/en/admin/settings",
   "/en/admin/products",
+  "/en/admin/products/home",
 ];
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;

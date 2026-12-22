@@ -1,3 +1,4 @@
+import { DEMO_MODE } from "@/lib/demo";
 import Link from "next/link";
 import { getDict, type Locale } from "@/lib/i18n";
 
@@ -68,11 +69,11 @@ export function Footer({ locale }: { locale: Locale }) {
           />
         </a>
       </div>
-      {/* v1 runs on generated data; saying so in the chrome avoids anyone
-          mistaking a demo catalog for a real parts reference. */}
-      <div className="border-t border-[var(--color-rule-light)] bg-[var(--color-panel-alt)] px-3 py-1.5 text-[10px] text-[var(--color-ink-faint)]">
-        {t.seedNotice}
-      </div>
+      {DEMO_MODE && (
+        <div className="border-t border-[var(--color-rule-light)] bg-[var(--color-panel-alt)] px-3 py-1.5 text-[10px] text-[var(--color-ink-faint)]">
+          {t.seedNotice}
+        </div>
+      )}
     </footer>
   );
 }

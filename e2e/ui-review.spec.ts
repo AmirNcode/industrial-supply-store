@@ -6,7 +6,8 @@ for (const locale of ["en", "fa"] as const) {
   test(`${locale}: the page title and description are in its language`, async ({ page }) => {
     const t = getDict(locale);
     await page.goto(`/${locale}`);
-    await expect(page).toHaveTitle(`${t.brand} — ${t.tagline}`);
+    // The layout's title template skips the home page, so the brand is easy to lose here.
+    await expect(page).toHaveTitle(`${t.catalogTitle} | ${t.brand}`);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", t.metaDescription);
   });
 }

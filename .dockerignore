@@ -23,3 +23,7 @@ docs/*-handoff/
 README.md
 db_backups/
 local-tools/
+
+google-indexing/
+public/catalog-preview/
+.claude/

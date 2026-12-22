@@ -1,8 +1,12 @@
 import "server-only";
+import { DEFAULT_TILES, HOME_KEY, validSelection, type HomeSelection } from "@/lib/homeTiles";
 import { cache } from "react";
+import type { PendingQuery, Row } from "postgres";
 import { sql } from "./index";
 import type { SpecBag, PriceTier, ProductDocument } from "./schema";
 import type { SoldBy } from "@/lib/soldBy";
+import { persianNames } from "@/lib/locale";
+import { STORED_FOLD, foldSearch, persianTsQuery } from "@/lib/searchText";
 
 export type CategoryRow = {
   id: number;
@@ -224,35 +228,87 @@ export async function getFamiliesInSubtree(path: string): Promise<FamilyRow[]> {
     FROM product_families f
     JOIN categories c ON c.id = f.category_id
     WHERE (c.path = ${path} OR c.path LIKE ${path + "/%"})
-      AND ${FAMILY_VISIBLE}
+      AND f.product_count > 0 AND ${FAMILY_VISIBLE}
     ORDER BY c.sort, f.sort
   `;
 }
 
-/**
- * The first `perCategory` families under each top-level category, in one query,
- * for the home page tiles. `rootPath` is the top-level category's path, which
- * is the first segment of the owning category's path — the caller groups on it
- * rather than issuing one query per category.
- */
-export async function getFeaturedFamilies(
-  perCategory: number,
-): Promise<(FamilyRow & { rootPath: string })[]> {
-  return sql<(FamilyRow & { rootPath: string })[]>`
-    SELECT * FROM (
-      SELECT ${FAMILY_COLS},
-             split_part(c.path, '/', 1) AS "rootPath",
+/** Keep overflow links cheap. Only the first tiles per root need artwork. */
+export type HomeFamily = Pick<FamilyRow, "id" | "slug" | "nameEn" | "nameFa" | "productCount" | "icon" | "imageUrl"> & {
+  rootPath: string;
+  tileCount: number;
+  pinned: boolean;
+  naturalOrder: number;
+  /**
+   * The saved setting this order came from, on the first row of each top
+   * category; null when nothing is saved. An editor hands it back with its
+   * save. It is read by the same statement as the order: read separately, a
+   * save landing in between would pair the old order with the new version,
+   * and the check in `saveHomeSelection` would wave the overwrite through.
+   */
+  saved: string | null;
+};
+
+export async function getHomeFamilies(): Promise<HomeFamily[]> {
+  return sql<HomeFamily[]>`
+    SELECT id, slug, name_en AS "nameEn", name_fa AS "nameFa",
+           product_count AS "productCount", "rootPath", icon, "tileCount",
+           pin IS NOT NULL AS pinned, "naturalOrder",
+           CASE WHEN rn <= "tileCount" THEN image_url ELSE '' END AS "imageUrl",
+           CASE WHEN rn = 1 THEN saved END AS saved
+    FROM (
+      SELECT f.id, f.slug, f.name_en, f.name_fa, f.product_count, f.icon, f.image_url,
+             root.path AS "rootPath", priority.pin, s.value AS saved,
+             COALESCE((s.value::jsonb->>'count')::int, ${DEFAULT_TILES}) AS "tileCount",
+             (row_number() OVER (
+               PARTITION BY root.id ORDER BY c.sort, f.sort, f.id
+             ))::int AS "naturalOrder",
              row_number() OVER (
-               PARTITION BY split_part(c.path, '/', 1)
-               ORDER BY c.sort, f.sort
+               PARTITION BY root.id ORDER BY priority.pin NULLS LAST, c.sort, f.sort, f.id
              ) AS rn
       FROM product_families f
       JOIN categories c ON c.id = f.category_id
-      WHERE ${FAMILY_VISIBLE}
+      JOIN categories root ON root.path = split_part(c.path, '/', 1)
+      LEFT JOIN app_settings s ON s.key = ${HOME_KEY} || root.id::text
+      LEFT JOIN LATERAL jsonb_array_elements_text(s.value::jsonb->'pins')
+        WITH ORDINALITY AS priority(id, pin) ON priority.id = f.id::text
+      WHERE f.product_count > 0 AND ${FAMILY_VISIBLE}
     ) ranked
-    WHERE rn <= ${perCategory}
     ORDER BY "rootPath", rn
   `;
+}
+
+/**
+ * Validate membership at write time. Visibility is checked again on every
+ * regeneration so a saved preference can never republish a hidden family.
+ *
+ * `seen` is the saved value the editor was opened on, or null for none. When
+ * it is no longer the saved one, someone else has saved since and the write is
+ * refused: staff share a login, so nothing else would tell them that one had
+ * undone the other's order. Returns the new saved value, or null if refused.
+ */
+export async function saveHomeSelection(
+  root: number,
+  selection: HomeSelection,
+  seen: string | null,
+): Promise<string | null> {
+  if (!validSelection(root, selection) || (seen !== null && typeof seen !== "string")) return null;
+  const { count, pins } = selection;
+  const rows = await sql<{ value: string }[]>`
+    INSERT INTO app_settings (key, value)
+    SELECT ${HOME_KEY + root}, ${JSON.stringify({ count, pins })}
+    FROM categories r
+    WHERE r.id = ${root} AND r.depth = 0 AND r.is_visible
+      AND (
+        SELECT count(*) FROM product_families f JOIN categories c ON c.id = f.category_id
+        WHERE split_part(c.path, '/', 1) = r.path AND f.id = ANY(${pins}::int[])
+          AND f.product_count > 0 AND ${FAMILY_VISIBLE}
+      ) = ${pins.length}
+    ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()
+      WHERE app_settings.value = ${seen}
+    RETURNING value
+  `;
+  return rows[0]?.value ?? null;
 }
 
 /**
@@ -262,20 +318,23 @@ export async function getFeaturedFamilies(
  * refresh after their first product is imported.
  */
 export async function getSitemapCatalog(): Promise<{ categoryPaths: string[]; familySlugs: string[] }> {
-  const [categories, families] = await Promise.all([
-    sql<{ path: string }[]>`
-      SELECT c.path FROM categories c
-      WHERE c.product_count > 0 AND ${CATEGORY_VISIBLE}
-      ORDER BY c.path
-    `,
-    sql<{ slug: string }[]>`
-      SELECT f.slug FROM product_families f
-      JOIN categories c ON c.id = f.category_id
-      WHERE f.product_count > 0 AND ${FAMILY_VISIBLE}
-      ORDER BY f.slug
-    `,
-  ]);
-  return { categoryPaths: categories.map((r) => r.path), familySlugs: families.map((r) => r.slug) };
+  // Derive both lists from the same visible rows. A stored category count
+  // can include hidden families, leaving an empty category in the sitemap.
+  const families = await sql<{ slug: string; path: string }[]>`
+    SELECT f.slug, c.path FROM product_families f
+    JOIN categories c ON c.id = f.category_id
+    WHERE f.product_count > 0 AND ${FAMILY_VISIBLE}
+    ORDER BY f.slug
+  `;
+  const paths = new Set<string>();
+  for (const { path } of families) {
+    const parts = path.split("/");
+    while (parts.length) {
+      paths.add(parts.join("/"));
+      parts.pop();
+    }
+  }
+  return { categoryPaths: [...paths].sort(), familySlugs: families.map((r) => r.slug) };
 }
 
 /**
@@ -412,13 +471,29 @@ export async function getFacets(
 // Search
 // ---------------------------------------------------------------------------
 
+/**
+ * The Persian name a page shows for a row, as `pick` in lib/locale.ts decides
+ * it: a name imported in English only is shown in Persian, and matching the
+ * stored column alone would find nothing for the very words on the page.
+ */
+const PERSIAN_NAMES = JSON.stringify(Object.fromEntries(persianNames));
+const shownNameFa = (row: "c" | "f") => sql`
+  CASE WHEN btrim(${sql(row)}.name_fa) IN ('', btrim(${sql(row)}.name_en))
+    THEN COALESCE(${PERSIAN_NAMES}::text::jsonb ->> lower(btrim(${sql(row)}.name_en)), ${sql(row)}.name_fa)
+    ELSE ${sql(row)}.name_fa
+  END
+`;
+
+/** A stored Persian text in the spelling `foldSearch` gives a search. */
+const foldedFa = (text: PendingQuery<Row[]>) => sql`translate(${text}, ${STORED_FOLD.from}, ${STORED_FOLD.to})`;
+
 export type Suggestion =
   | { type: "category"; path: string; nameEn: string; nameFa: string; count: number }
   | { type: "family"; slug: string; nameEn: string; nameFa: string; count: number }
   | { type: "product"; partNumber: string; slug: string; nameEn: string; nameFa: string };
 
 export async function suggest(q: string, limit = 8): Promise<Suggestion[]> {
-  const term = q.trim();
+  const term = foldSearch(q);
   if (term.length < 2) return [];
 
   const [cats, fams, prods] = await Promise.all([
@@ -427,14 +502,14 @@ export async function suggest(q: string, limit = 8): Promise<Suggestion[]> {
         SELECT ${CATEGORY_COLS},
                greatest(
                  catalog_search_rank(${term}, c.name_en),
-                 catalog_search_rank(${term}, c.name_fa)
+                 catalog_search_rank(${term}, ${foldedFa(shownNameFa("c"))})
                ) AS relevance
         FROM categories c
         WHERE ${CATEGORY_VISIBLE}
       )
       SELECT path, "nameEn", "nameFa", "productCount" AS count
       FROM ranked
-      WHERE relevance > 0
+      WHERE relevance > 0 AND "productCount" > 0
       ORDER BY relevance DESC, count DESC
       LIMIT ${limit}
     `,
@@ -444,11 +519,11 @@ export async function suggest(q: string, limit = 8): Promise<Suggestion[]> {
                f.product_count AS count,
                greatest(
                  catalog_search_rank(${term}, f.name_en),
-                 catalog_search_rank(${term}, f.name_fa)
+                 catalog_search_rank(${term}, ${foldedFa(shownNameFa("f"))})
                ) AS relevance
         FROM product_families f
         JOIN categories c ON c.id = f.category_id
-        WHERE ${FAMILY_VISIBLE}
+        WHERE f.product_count > 0 AND ${FAMILY_VISIBLE}
       )
       SELECT slug, "nameEn", "nameFa", count
       FROM ranked
@@ -497,8 +572,10 @@ export type SearchResults = {
 };
 
 export async function search(q: string): Promise<SearchResults> {
-  const term = q.trim();
+  const term = foldSearch(q);
   if (!term) return { families: [], categories: [], products: [], total: 0 };
+  const persian = persianTsQuery(q);
+  const words = persian === null ? sql`catalog_prefix_tsquery(${term})` : sql`to_tsquery('simple', ${persian})`;
 
   const [families, categories, products] = await Promise.all([
     sql<(FamilyRow & { categoryPath: string })[]>`
@@ -506,20 +583,20 @@ export async function search(q: string): Promise<SearchResults> {
         SELECT ${FAMILY_COLS}, c.path AS "categoryPath",
                greatest(
                  catalog_search_rank(${term}, f.name_en),
-                 catalog_search_rank(${term}, f.name_fa),
+                 catalog_search_rank(${term}, ${foldedFa(shownNameFa("f"))}),
                  catalog_search_rank(${term}, f.desc_en) * 0.8,
-                 catalog_search_rank(${term}, f.desc_fa) * 0.8
+                 catalog_search_rank(${term}, ${foldedFa(sql`f.desc_fa`)}) * 0.8
                ) AS relevance
         FROM product_families f
         JOIN categories c ON c.id = f.category_id
-        WHERE ${FAMILY_VISIBLE}
+        WHERE f.product_count > 0 AND ${FAMILY_VISIBLE}
       )
       SELECT id, slug, "categoryId", "nameEn", "nameFa", "descEn", "descFa",
              "aboutEn", "aboutFa", "groupEn", "groupFa", icon, "imageUrl",
              "diagramUrl", "isVisible",
              "productCount", "categoryPath"
       FROM ranked
-      WHERE relevance > 0
+      WHERE relevance > 0 AND "productCount" > 0
       ORDER BY relevance DESC, "productCount" DESC
       LIMIT 40
     `,
@@ -528,7 +605,7 @@ export async function search(q: string): Promise<SearchResults> {
         SELECT ${CATEGORY_COLS},
                greatest(
                  catalog_search_rank(${term}, c.name_en),
-                 catalog_search_rank(${term}, c.name_fa)
+                 catalog_search_rank(${term}, ${foldedFa(shownNameFa("c"))})
                ) AS relevance
         FROM categories c
         WHERE ${CATEGORY_VISIBLE}
@@ -536,7 +613,7 @@ export async function search(q: string): Promise<SearchResults> {
       SELECT id, slug, path, depth, "parentId", "nameEn", "nameFa", icon,
              "imageUrl", "isVisible", "productCount"
       FROM ranked
-      WHERE relevance > 0
+      WHERE relevance > 0 AND "productCount" > 0
       ORDER BY relevance DESC, "productCount" DESC
       LIMIT 12
     `,
@@ -547,9 +624,9 @@ export async function search(q: string): Promise<SearchResults> {
           SELECT f.id,
                  greatest(
                    catalog_search_rank(${term}, f.name_en),
-                   catalog_search_rank(${term}, f.name_fa),
+                   catalog_search_rank(${term}, ${foldedFa(shownNameFa("f"))}),
                    catalog_search_rank(${term}, f.desc_en) * 0.8,
-                   catalog_search_rank(${term}, f.desc_fa) * 0.8
+                   catalog_search_rank(${term}, ${foldedFa(sql`f.desc_fa`)}) * 0.8
                  ) AS relevance
           FROM product_families f
           JOIN categories c ON c.id = f.category_id
@@ -578,7 +655,7 @@ export async function search(q: string): Promise<SearchResults> {
         SELECT p.id, 0.82::real AS relevance, 0::real AS part_relevance
         FROM products p
         WHERE to_tsvector('simple', catalog_search_words(p.search_text))
-                @@ catalog_prefix_tsquery(${term})
+                @@ ${words}
 
         UNION ALL
 
@@ -588,7 +665,7 @@ export async function search(q: string): Promise<SearchResults> {
         SELECT p.id, 0.82::real AS relevance, 0::real AS part_relevance
         FROM products p
         WHERE to_tsvector('simple', p.search_text)
-                @@ catalog_prefix_tsquery(${term})
+                @@ ${words}
       ), ranked AS (
         SELECT id, max(relevance) AS relevance,
                max(part_relevance) AS part_relevance

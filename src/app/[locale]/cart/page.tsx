@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getCartLines, unitPriceAt } from "@/lib/cart";
 import { updateQtyAction, removeLineAction } from "@/app/actions";
 import { CartPageSync } from "@/components/CartPageSync";
-import { isLocale, getDict, type Locale } from "@/lib/i18n";
+import { isLocale, getDict, familyLabel, type Locale } from "@/lib/i18n";
 import { customerCurrencyFor, formatPrice, formatInt } from "@/lib/money";
 import { specValueLabel } from "@/lib/specValues";
 import { getFxRate, getPriceDisplayMode } from "@/lib/fx";
@@ -154,7 +154,7 @@ export default async function CartPage({
                         {line.partNumber}
                       </Link>
                       <span className="block text-[13px] leading-snug">
-                        {l === "fa" ? line.familyFa : line.familyEn}
+                        {familyLabel(line, l)}
                       </span>
                       <bdi className="tech mt-0.5 block text-[11px] text-[var(--color-ink-faint)]">
                         {summary}
@@ -245,7 +245,7 @@ export default async function CartPage({
                       </td>
                       <td className="whitespace-normal">
                         <span className="block">
-                          {l === "fa" ? line.familyFa : line.familyEn}
+                          {familyLabel(line, l)}
                         </span>
                         <span className="block text-[10px] text-[var(--color-ink-faint)]">
                           {summary}
