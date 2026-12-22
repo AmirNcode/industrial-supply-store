@@ -27,9 +27,9 @@ export default async function HomepageFamilies({ params }: { params: Promise<{ l
         return (
           <details key={root.id} className="border-t border-[var(--color-rule)]">
             <summary className="cursor-pointer py-3 font-bold">{pick(root, "name", locale)}</summary>
-            <TileEditor locale={locale} root={root.id} demo={DEMO_MODE}
+            <TileEditor locale={locale} root={root.id} demo={DEMO_MODE} version={rows[0].saved}
               initial={{ count: rows[0].tileCount, pins: rows.filter(f => f.pinned).map(f => f.id) }}
-              families={rows.sort((a,b) => a.naturalOrder - b.naturalOrder)
+              families={[...rows].sort((a,b) => a.naturalOrder - b.naturalOrder)
                 .map(f => ({ id: f.id, name: pick(f, "name", locale) }))} />
           </details>
         );

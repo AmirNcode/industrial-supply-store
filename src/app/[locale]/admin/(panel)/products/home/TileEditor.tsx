@@ -2,18 +2,20 @@
 
 import { useState } from "react";
 import { getDict, type Locale } from "@/lib/i18n";
-import { DEFAULT_TILES, MAX_TILES, illustratedIds, moveTile, type HomeSelection } from "@/lib/homeTiles";
+import { DEFAULT_TILES, MAX_TILES, illustratedIds, moveTile, savedSelection, type HomeSelection } from "@/lib/homeTiles";
 import { saveTiles } from "./actions";
 
-export function TileEditor({ root, initial, families, locale, demo }: {
+export function TileEditor({ root, initial, version, families, locale, demo }: {
   root: number;
   initial: HomeSelection;
+  version: string | null;
   families: { id: number; name: string }[];
   locale: Locale;
   demo: boolean;
 }) {
   const t = getDict(locale);
   const [{ count, pins }, setSelection] = useState(initial);
+  const [seen, setSeen] = useState(version);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [draft, setDraft] = useState<number[] | null>(null);
   const [drag, setDrag] = useState<number | null>(null);
@@ -24,7 +26,7 @@ export function TileEditor({ root, initial, families, locale, demo }: {
   const locked = demo || status === "saving";
 
   function reorder(from: number, to: number) {
-    if (!locked && from !== to) edit({ count, pins: moveTile(preview, from, to) });
+    if (!locked && from !== to && to >= 0 && to < preview.length) edit({ count, pins: moveTile(preview, from, to) });
   }
 
   function edit(next: HomeSelection, fill = false) {
@@ -36,7 +38,9 @@ export function TileEditor({ root, initial, families, locale, demo }: {
   async function save() {
     setStatus("saving");
     try {
-      setStatus(await saveTiles(root, { count, pins }) ? "saved" : "error");
+      const saved = await saveTiles(root, savedSelection({ count, pins }), seen);
+      if (saved !== null) setSeen(saved);
+      setStatus(saved !== null ? "saved" : "error");
     } catch {
       setStatus("error");
     }
@@ -47,8 +51,7 @@ export function TileEditor({ root, initial, families, locale, demo }: {
       <label className="flex items-center gap-3">
         {t.tileLimit}
         <select className="border p-2" value={count} onChange={event => {
-          const limit = Number(event.target.value);
-          edit({ count: limit, pins: (draft ?? pins).slice(0, limit) }, true);
+          edit({ count: Number(event.target.value), pins: draft ?? pins }, true);
         }}>
           {Array.from({ length: MAX_TILES }, (_, i) => <option key={i} value={i+1}>{i+1}</option>)}
         </select>
@@ -81,11 +84,13 @@ export function TileEditor({ root, initial, families, locale, demo }: {
                   }}
                   onDragEnd={() => { setDrag(null); setTarget(null); }}>⠿</span>
                 <span className="min-w-0 flex-1">{index + 1}. <bdi>{name}</bdi></span>
+                {/* aria-disabled, not disabled: a button that disables itself as its
+                    row reaches the end drops the keyboard back to the page top. */}
                 {[-1, 1].map(step => (
                   <button type="button" key={step}
-                    className="h-10 w-10 shrink-0 text-lg font-bold text-[var(--color-navy)] disabled:opacity-25"
+                    className="h-10 w-10 shrink-0 text-lg font-bold text-[var(--color-navy)] aria-disabled:opacity-25"
                     aria-label={`${step < 0 ? t.tileUp : t.tileDown} ${name}`}
-                    disabled={index + step < 0 || index + step >= preview.length}
+                    aria-disabled={index + step < 0 || index + step >= preview.length}
                     onClick={() => reorder(index, index + step)}>
                     {step < 0 ? "↑" : "↓"}
                   </button>

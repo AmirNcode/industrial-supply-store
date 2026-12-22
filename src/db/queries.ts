@@ -239,6 +239,14 @@ export type HomeFamily = Pick<FamilyRow, "id" | "slug" | "nameEn" | "nameFa" | "
   tileCount: number;
   pinned: boolean;
   naturalOrder: number;
+  /**
+   * The saved setting this order came from, on the first row of each top
+   * category; null when nothing is saved. An editor hands it back with its
+   * save. It is read by the same statement as the order: read separately, a
+   * save landing in between would pair the old order with the new version,
+   * and the check in `saveHomeSelection` would wave the overwrite through.
+   */
+  saved: string | null;
 };
 
 export async function getHomeFamilies(): Promise<HomeFamily[]> {
@@ -246,10 +254,11 @@ export async function getHomeFamilies(): Promise<HomeFamily[]> {
     SELECT id, slug, name_en AS "nameEn", name_fa AS "nameFa",
            product_count AS "productCount", "rootPath", icon, "tileCount",
            pin IS NOT NULL AS pinned, "naturalOrder",
-           CASE WHEN rn <= "tileCount" THEN image_url ELSE '' END AS "imageUrl"
+           CASE WHEN rn <= "tileCount" THEN image_url ELSE '' END AS "imageUrl",
+           CASE WHEN rn = 1 THEN saved END AS saved
     FROM (
       SELECT f.id, f.slug, f.name_en, f.name_fa, f.product_count, f.icon, f.image_url,
-             root.path AS "rootPath", priority.pin,
+             root.path AS "rootPath", priority.pin, s.value AS saved,
              COALESCE((s.value::jsonb->>'count')::int, ${DEFAULT_TILES}) AS "tileCount",
              (row_number() OVER (
                PARTITION BY root.id ORDER BY c.sort, f.sort, f.id
@@ -269,12 +278,23 @@ export async function getHomeFamilies(): Promise<HomeFamily[]> {
   `;
 }
 
-// Validate membership at write time. Visibility is checked again on every
-// regeneration so a saved preference can never republish a hidden family.
-export async function saveHomeSelection(root: number, selection: HomeSelection): Promise<boolean> {
-  if (!validSelection(root, selection)) return false;
+/**
+ * Validate membership at write time. Visibility is checked again on every
+ * regeneration so a saved preference can never republish a hidden family.
+ *
+ * `seen` is the saved value the editor was opened on, or null for none. When
+ * it is no longer the saved one, someone else has saved since and the write is
+ * refused: staff share a login, so nothing else would tell them that one had
+ * undone the other's order. Returns the new saved value, or null if refused.
+ */
+export async function saveHomeSelection(
+  root: number,
+  selection: HomeSelection,
+  seen: string | null,
+): Promise<string | null> {
+  if (!validSelection(root, selection) || (seen !== null && typeof seen !== "string")) return null;
   const { count, pins } = selection;
-  const rows = await sql`
+  const rows = await sql<{ value: string }[]>`
     INSERT INTO app_settings (key, value)
     SELECT ${HOME_KEY + root}, ${JSON.stringify({ count, pins })}
     FROM categories r
@@ -285,9 +305,10 @@ export async function saveHomeSelection(root: number, selection: HomeSelection):
           AND f.product_count > 0 AND ${FAMILY_VISIBLE}
       ) = ${pins.length}
     ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()
-    RETURNING key
+      WHERE app_settings.value = ${seen}
+    RETURNING value
   `;
-  return rows.length === 1;
+  return rows[0]?.value ?? null;
 }
 
 /**
@@ -450,6 +471,22 @@ export async function getFacets(
 // Search
 // ---------------------------------------------------------------------------
 
+/**
+ * The Persian name a page shows for a row, as `pick` in lib/locale.ts decides
+ * it: a name imported in English only is shown in Persian, and matching the
+ * stored column alone would find nothing for the very words on the page.
+ */
+const PERSIAN_NAMES = JSON.stringify(Object.fromEntries(persianNames));
+const shownNameFa = (row: "c" | "f") => sql`
+  CASE WHEN btrim(${sql(row)}.name_fa) IN ('', btrim(${sql(row)}.name_en))
+    THEN COALESCE(${PERSIAN_NAMES}::text::jsonb ->> lower(btrim(${sql(row)}.name_en)), ${sql(row)}.name_fa)
+    ELSE ${sql(row)}.name_fa
+  END
+`;
+
+/** A stored Persian text in the spelling `foldSearch` gives a search. */
+const foldedFa = (text: PendingQuery<Row[]>) => sql`translate(${text}, ${STORED_FOLD.from}, ${STORED_FOLD.to})`;
+
 export type Suggestion =
   | { type: "category"; path: string; nameEn: string; nameFa: string; count: number }
   | { type: "family"; slug: string; nameEn: string; nameFa: string; count: number }
@@ -471,22 +508,6 @@ export async function suggest(q: string, limit = 8): Promise<Suggestion[]> {
         WHERE ${CATEGORY_VISIBLE}
       )
       SELECT path, "nameEn", "nameFa", "productCount" AS count
-/**
- * The Persian name a page shows for a row, as `pick` in lib/locale.ts decides
- * it: a name imported in English only is shown in Persian, and matching the
- * stored column alone would find nothing for the very words on the page.
- */
-const PERSIAN_NAMES = JSON.stringify(Object.fromEntries(persianNames));
-const shownNameFa = (row: "c" | "f") => sql`
-  CASE WHEN btrim(${sql(row)}.name_fa) IN ('', btrim(${sql(row)}.name_en))
-    THEN COALESCE(${PERSIAN_NAMES}::text::jsonb ->> lower(btrim(${sql(row)}.name_en)), ${sql(row)}.name_fa)
-    ELSE ${sql(row)}.name_fa
-  END
-`;
-
-/** A stored Persian text in the spelling `foldSearch` gives a search. */
-const foldedFa = (text: PendingQuery<Row[]>) => sql`translate(${text}, ${STORED_FOLD.from}, ${STORED_FOLD.to})`;
-
       FROM ranked
       WHERE relevance > 0 AND "productCount" > 0
       ORDER BY relevance DESC, count DESC
@@ -553,6 +574,8 @@ export type SearchResults = {
 export async function search(q: string): Promise<SearchResults> {
   const term = foldSearch(q);
   if (!term) return { families: [], categories: [], products: [], total: 0 };
+  const persian = persianTsQuery(q);
+  const words = persian === null ? sql`catalog_prefix_tsquery(${term})` : sql`to_tsquery('simple', ${persian})`;
 
   const [families, categories, products] = await Promise.all([
     sql<(FamilyRow & { categoryPath: string })[]>`
@@ -574,8 +597,6 @@ export async function search(q: string): Promise<SearchResults> {
              "productCount", "categoryPath"
       FROM ranked
       WHERE relevance > 0 AND "productCount" > 0
-  const persian = persianTsQuery(q);
-  const words = persian === null ? sql`catalog_prefix_tsquery(${term})` : sql`to_tsquery('simple', ${persian})`;
       ORDER BY relevance DESC, "productCount" DESC
       LIMIT 40
     `,

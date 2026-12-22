@@ -67,7 +67,7 @@ for (const locale of locales) {
     await adminSignIn(admin, locale);
     await expectNoSmallControls(
       admin,
-      ["orders", "customers", "reps", "products", "settings", "emails"].map((p) => `/${locale}/admin/${p}`),
+      ["orders", "customers", "reps", "products", "products/home", "settings", "emails"].map((p) => `/${locale}/admin/${p}`),
     );
 
     const customerContext = await context();

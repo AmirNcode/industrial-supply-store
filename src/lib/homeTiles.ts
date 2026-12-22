@@ -19,6 +19,11 @@ export function illustratedIds(ids: number[], { pins, count }: HomeSelection): n
   return [...pins, ...ids.filter(id => !pins.includes(id))].slice(0, count);
 }
 
+/** What a save sends. The editor remembers choices past the limit so that raising it again restores them. */
+export function savedSelection({ count, pins }: HomeSelection): HomeSelection {
+  return { count, pins: pins.slice(0, count) };
+}
+
 export function moveTile(ids: number[], from: number, to: number): number[] {
   if (from === to || from < 0 || to < 0 || from >= ids.length || to >= ids.length) return ids;
   const next = [...ids];
