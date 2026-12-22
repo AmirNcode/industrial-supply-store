@@ -95,11 +95,13 @@ export default async function CategoryPage({
   const category = await getCategoryByPath(path);
   if (!category) notFound();
 
-  const [children, ancestors, families] = await Promise.all([
+  const [allChildren, ancestors, families] = await Promise.all([
     getChildren(category.id),
     getAncestors(category.path),
     getFamiliesInSubtree(category.path),
   ]);
+
+  const children = allChildren.filter(child => child.productCount > 0);
 
   // Families are grouped by their declared heading, preserving catalog order.
   const groups: { name: string; items: FamilyRow[] }[] = [];

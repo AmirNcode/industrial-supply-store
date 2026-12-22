@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getTopCategories, getFeaturedFamilies, type FamilyRow } from "@/db/queries";
+import { getTopCategories, getHomeFamilies, type HomeFamily } from "@/db/queries";
 import { CategorySidebar } from "@/components/CategorySidebar";
 import { CatalogImage } from "@/components/CatalogImage";
 import { isLocale, getDict, pick, type Locale } from "@/lib/i18n";
@@ -9,18 +9,8 @@ import { categorySpine } from "@/lib/categoryColor";
 import { formatInt } from "@/lib/money";
 import { pageAlternates } from "@/lib/siteDomains";
 
-/** Categories change only when the catalog is reseeded, so cache the page. */
+/** Sales edits invalidate both cached homepages. */
 export const revalidate = 3600;
-
-/**
- * Five, not the whole subtree.
- *
- * The home page used to print every subcategory under every top-level heading —
- * several screens of tiles that all say "more categories", with the first
- * actual part still two clicks away. A short run of product tiles shows what is
- * actually sold, and "View all" carries anyone who wants the full tree.
- */
-const TILES_PER_CATEGORY = 5;
 
 /**
  * Here and not in the locale layout: a layout's `alternates` reach every page
@@ -33,7 +23,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  return { alternates: pageAlternates(locale, "") };
+  return { title: getDict(locale).catalogTitle, alternates: pageAlternates(locale, "") };
 }
 
 export default async function HomePage({
@@ -48,10 +38,10 @@ export default async function HomePage({
 
   const [tops, featured] = await Promise.all([
     getTopCategories(),
-    getFeaturedFamilies(TILES_PER_CATEGORY),
+    getHomeFamilies(),
   ]);
 
-  const byRoot = new Map<string, FamilyRow[]>();
+  const byRoot = new Map<string, HomeFamily[]>();
   for (const f of featured) {
     if (!byRoot.has(f.rootPath)) byRoot.set(f.rootPath, []);
     byRoot.get(f.rootPath)!.push(f);
@@ -66,32 +56,22 @@ export default async function HomePage({
           {t.allCategories}
         </h1>
 
-        {tops.map((top) => {
-          const families = byRoot.get(top.path) ?? [];
+        {tops.filter((top) => byRoot.has(top.path)).map((top) => {
+          const families = byRoot.get(top.path)!;
+          const tileCount = families[0].tileCount;
 
           return (
             <section key={top.id} className="mb-6 lg:mb-8">
               {/* baseline alignment, not centre: the heading and the link are
                   five sizes apart and centring leaves the link floating. */}
               <h2 className="mb-3 flex items-center justify-between gap-3 border-b border-[var(--color-rule)] pb-1">
-                <span className="flex min-w-0 items-center gap-2">
-                  {top.imageUrl && (
-                    <CatalogImage
-                      imageUrl={top.imageUrl}
-                      icon={top.icon}
-                      alt=""
-                      size={30}
-                      className="h-[30px] w-[30px] shrink-0 object-contain"
-                    />
-                  )}
-                  <Link
-                    prefetch={false}
-                    href={`/${l}/c/${top.path}`}
-                    className="text-[19px] font-bold text-[var(--color-navy)] lg:text-[21px]"
-                  >
-                    {pick(top, "name", l)}
-                  </Link>
-                </span>
+                <Link
+                  prefetch={false}
+                  href={`/${l}/c/${top.path}`}
+                  className="min-w-0 text-[19px] font-bold text-[var(--color-navy)] lg:text-[21px]"
+                >
+                  {pick(top, "name", l)}
+                </Link>
                 <Link
                   href={`/${l}/c/${top.path}`}
                   prefetch={false}
@@ -105,7 +85,18 @@ export default async function HomePage({
                 </Link>
               </h2>
 
-              <FamilyTiles locale={l} spinePath={top.path} items={families} />
+              <FamilyTiles locale={l} spinePath={top.path} items={families.slice(0, tileCount)} />
+              {families.length > tileCount && (
+                <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 border-t border-[var(--color-rule-light)] pt-2 text-[13px]">
+                  {families.slice(tileCount).map((family) => (
+                    <li key={family.id}>
+                      <Link href={`/${l}/f/${family.slug}`} prefetch={false}>
+                        {pick(family, "name", l)}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           );
         })}
@@ -121,7 +112,7 @@ function FamilyTiles({
 }: {
   locale: Locale;
   spinePath: string;
-  items: FamilyRow[];
+  items: HomeFamily[];
 }) {
   const t = getDict(locale);
   if (items.length === 0) return null;

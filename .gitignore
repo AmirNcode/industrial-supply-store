@@ -44,3 +44,4 @@ local-tools/
 # Search Console exports (CSV) pulled down to diagnose indexing. Owner's
 # working copies; nothing in the app reads them.
 google-indexing/
+public/catalog-preview/

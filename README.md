@@ -6,9 +6,10 @@ specification, and send their cart as an order; staff price it, issue an
 invoice, and confirm the bank-transfer receipt. Customers have accounts, sales
 reps have their own portal, and prices show in Rial, USD, or by language.
 
-**The catalog is generated demo data.** Dimensions follow real standard
-progressions, but this is not a certified reference table and must not be used
-to select a real part. Prices are invented. The footer says so on every page.
+The local seed catalog contains generated dimensions and prices for testing only.
+Production shows the families published by sales. Keep sample families hidden.
+The sample data warning is shown only in demo mode. Do not enable demo mode
+on the store because it also changes access to admin pages.
 
 ## Run it locally
 

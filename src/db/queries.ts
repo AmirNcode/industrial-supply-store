@@ -1,4 +1,5 @@
 import "server-only";
+import { DEFAULT_TILES, HOME_KEY, validSelection, type HomeSelection } from "@/lib/homeTiles";
 import { cache } from "react";
 import { sql } from "./index";
 import type { SpecBag, PriceTier, ProductDocument } from "./schema";
@@ -224,35 +225,66 @@ export async function getFamiliesInSubtree(path: string): Promise<FamilyRow[]> {
     FROM product_families f
     JOIN categories c ON c.id = f.category_id
     WHERE (c.path = ${path} OR c.path LIKE ${path + "/%"})
-      AND ${FAMILY_VISIBLE}
+      AND f.product_count > 0 AND ${FAMILY_VISIBLE}
     ORDER BY c.sort, f.sort
   `;
 }
 
-/**
- * The first `perCategory` families under each top-level category, in one query,
- * for the home page tiles. `rootPath` is the top-level category's path, which
- * is the first segment of the owning category's path — the caller groups on it
- * rather than issuing one query per category.
- */
-export async function getFeaturedFamilies(
-  perCategory: number,
-): Promise<(FamilyRow & { rootPath: string })[]> {
-  return sql<(FamilyRow & { rootPath: string })[]>`
-    SELECT * FROM (
-      SELECT ${FAMILY_COLS},
-             split_part(c.path, '/', 1) AS "rootPath",
+/** Keep overflow links cheap. Only the first tiles per root need artwork. */
+export type HomeFamily = Pick<FamilyRow, "id" | "slug" | "nameEn" | "nameFa" | "productCount" | "icon" | "imageUrl"> & {
+  rootPath: string;
+  tileCount: number;
+  pinned: boolean;
+  naturalOrder: number;
+};
+
+export async function getHomeFamilies(): Promise<HomeFamily[]> {
+  return sql<HomeFamily[]>`
+    SELECT id, slug, name_en AS "nameEn", name_fa AS "nameFa",
+           product_count AS "productCount", "rootPath", icon, "tileCount",
+           pin IS NOT NULL AS pinned, "naturalOrder",
+           CASE WHEN rn <= "tileCount" THEN image_url ELSE '' END AS "imageUrl"
+    FROM (
+      SELECT f.id, f.slug, f.name_en, f.name_fa, f.product_count, f.icon, f.image_url,
+             root.path AS "rootPath", priority.pin,
+             COALESCE((s.value::jsonb->>'count')::int, ${DEFAULT_TILES}) AS "tileCount",
+             (row_number() OVER (
+               PARTITION BY root.id ORDER BY c.sort, f.sort, f.id
+             ))::int AS "naturalOrder",
              row_number() OVER (
-               PARTITION BY split_part(c.path, '/', 1)
-               ORDER BY c.sort, f.sort
+               PARTITION BY root.id ORDER BY priority.pin NULLS LAST, c.sort, f.sort, f.id
              ) AS rn
       FROM product_families f
       JOIN categories c ON c.id = f.category_id
-      WHERE ${FAMILY_VISIBLE}
+      JOIN categories root ON root.path = split_part(c.path, '/', 1)
+      LEFT JOIN app_settings s ON s.key = ${HOME_KEY} || root.id::text
+      LEFT JOIN LATERAL jsonb_array_elements_text(s.value::jsonb->'pins')
+        WITH ORDINALITY AS priority(id, pin) ON priority.id = f.id::text
+      WHERE f.product_count > 0 AND ${FAMILY_VISIBLE}
     ) ranked
-    WHERE rn <= ${perCategory}
     ORDER BY "rootPath", rn
   `;
+}
+
+// Validate membership at write time. Visibility is checked again on every
+// regeneration so a saved preference can never republish a hidden family.
+export async function saveHomeSelection(root: number, selection: HomeSelection): Promise<boolean> {
+  if (!validSelection(root, selection)) return false;
+  const { count, pins } = selection;
+  const rows = await sql`
+    INSERT INTO app_settings (key, value)
+    SELECT ${HOME_KEY + root}, ${JSON.stringify({ count, pins })}
+    FROM categories r
+    WHERE r.id = ${root} AND r.depth = 0 AND r.is_visible
+      AND (
+        SELECT count(*) FROM product_families f JOIN categories c ON c.id = f.category_id
+        WHERE split_part(c.path, '/', 1) = r.path AND f.id = ANY(${pins}::int[])
+          AND f.product_count > 0 AND ${FAMILY_VISIBLE}
+      ) = ${pins.length}
+    ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()
+    RETURNING key
+  `;
+  return rows.length === 1;
 }
 
 /**
@@ -262,20 +294,23 @@ export async function getFeaturedFamilies(
  * refresh after their first product is imported.
  */
 export async function getSitemapCatalog(): Promise<{ categoryPaths: string[]; familySlugs: string[] }> {
-  const [categories, families] = await Promise.all([
-    sql<{ path: string }[]>`
-      SELECT c.path FROM categories c
-      WHERE c.product_count > 0 AND ${CATEGORY_VISIBLE}
-      ORDER BY c.path
-    `,
-    sql<{ slug: string }[]>`
-      SELECT f.slug FROM product_families f
-      JOIN categories c ON c.id = f.category_id
-      WHERE f.product_count > 0 AND ${FAMILY_VISIBLE}
-      ORDER BY f.slug
-    `,
-  ]);
-  return { categoryPaths: categories.map((r) => r.path), familySlugs: families.map((r) => r.slug) };
+  // Derive both lists from the same visible rows. A stored category count
+  // can include hidden families, leaving an empty category in the sitemap.
+  const families = await sql<{ slug: string; path: string }[]>`
+    SELECT f.slug, c.path FROM product_families f
+    JOIN categories c ON c.id = f.category_id
+    WHERE f.product_count > 0 AND ${FAMILY_VISIBLE}
+    ORDER BY f.slug
+  `;
+  const paths = new Set<string>();
+  for (const { path } of families) {
+    const parts = path.split("/");
+    while (parts.length) {
+      paths.add(parts.join("/"));
+      parts.pop();
+    }
+  }
+  return { categoryPaths: [...paths].sort(), familySlugs: families.map((r) => r.slug) };
 }
 
 /**
@@ -434,7 +469,7 @@ export async function suggest(q: string, limit = 8): Promise<Suggestion[]> {
       )
       SELECT path, "nameEn", "nameFa", "productCount" AS count
       FROM ranked
-      WHERE relevance > 0
+      WHERE relevance > 0 AND "productCount" > 0
       ORDER BY relevance DESC, count DESC
       LIMIT ${limit}
     `,
@@ -448,7 +483,7 @@ export async function suggest(q: string, limit = 8): Promise<Suggestion[]> {
                ) AS relevance
         FROM product_families f
         JOIN categories c ON c.id = f.category_id
-        WHERE ${FAMILY_VISIBLE}
+        WHERE f.product_count > 0 AND ${FAMILY_VISIBLE}
       )
       SELECT slug, "nameEn", "nameFa", count
       FROM ranked
@@ -512,14 +547,14 @@ export async function search(q: string): Promise<SearchResults> {
                ) AS relevance
         FROM product_families f
         JOIN categories c ON c.id = f.category_id
-        WHERE ${FAMILY_VISIBLE}
+        WHERE f.product_count > 0 AND ${FAMILY_VISIBLE}
       )
       SELECT id, slug, "categoryId", "nameEn", "nameFa", "descEn", "descFa",
              "aboutEn", "aboutFa", "groupEn", "groupFa", icon, "imageUrl",
              "diagramUrl", "isVisible",
              "productCount", "categoryPath"
       FROM ranked
-      WHERE relevance > 0
+      WHERE relevance > 0 AND "productCount" > 0
       ORDER BY relevance DESC, "productCount" DESC
       LIMIT 40
     `,
@@ -536,7 +571,7 @@ export async function search(q: string): Promise<SearchResults> {
       SELECT id, slug, path, depth, "parentId", "nameEn", "nameFa", icon,
              "imageUrl", "isVisible", "productCount"
       FROM ranked
-      WHERE relevance > 0
+      WHERE relevance > 0 AND "productCount" > 0
       ORDER BY relevance DESC, "productCount" DESC
       LIMIT 12
     `,

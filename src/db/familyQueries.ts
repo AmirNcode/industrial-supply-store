@@ -1,3 +1,4 @@
+import { retiredFamilySlugs } from "@/lib/siteDomains";
 import "server-only";
 import type { SoldBy } from "@/lib/soldBy";
 import { sql } from "./index";
@@ -641,7 +642,7 @@ export async function createFamily(
     const slugs = new Set(existing.map((row) => row.slug));
     let suffix = 1;
     let slug = base;
-    while (slugs.has(slug)) slug = `${base}-${++suffix}`;
+    while (slugs.has(slug) || retiredFamilySlugs.has(slug)) slug = `${base}-${++suffix}`;
 
     const [row] = await tx<{ id: number; slug: string }[]>`
       INSERT INTO product_families (slug, category_id, name_en, name_fa, sort)

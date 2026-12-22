@@ -25,6 +25,11 @@ export function localeUrl(locale: Locale, path: string = ""): string {
   return `${LOCALE_ORIGIN[locale]}/${locale}${tail ? `/${tail}` : ""}`;
 }
 
+// Only add confirmed equivalents. Keep all aliases pointing directly at the current slug.
+export const retiredFamilySlugs: ReadonlyMap<string, string> = new Map([
+  ["air-pressure-regulators", "air-pressure-regulator"],
+]);
+
 export type SitemapCatalog = {
   /** Category paths, e.g. `fasteners/bolts`. */
   categoryPaths: string[];

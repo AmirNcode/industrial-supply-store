@@ -241,3 +241,10 @@ test("recordings keep no query string but campaign tags, and no order reference 
   assert.equal(scrubStatsString("Need help? Call us"), "Need help? Call us");
 });
 
+
+test("Umami browser exclusion also disables session recording", () => {
+  const run = new Function("location", "globalThis", "document", STATS_RECORDER_LOADER_JS);
+  run({ hostname: "www.temex.ir", pathname: "/fa" }, {
+    localStorage: { getItem: (key: string) => key === "umami.disabled" ? "1" : null },
+  }, { createElement: () => assert.fail("should not load recorder") });
+});

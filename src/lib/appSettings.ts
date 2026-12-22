@@ -1,3 +1,4 @@
+import { HOME_KEY } from "./homeTiles";
 import "server-only";
 import { cache } from "react";
 import { sql } from "@/db";
@@ -18,7 +19,7 @@ const LARGE_KEY = "fx_market_state";
  */
 export const getSmallSettings = cache(async (): Promise<ReadonlyMap<string, string>> => {
   const rows = await sql<{ key: string; value: string }[]>`
-    SELECT key, value FROM app_settings WHERE key <> ${LARGE_KEY}
+    SELECT key, value FROM app_settings WHERE key <> ${LARGE_KEY} AND NOT starts_with(key, ${HOME_KEY})
   `;
   return new Map(rows.map((row) => [row.key, row.value]));
 });

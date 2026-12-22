@@ -1,5 +1,4 @@
 import { Breadcrumb } from "@/components/Breadcrumb";
-import { CatalogImage } from "@/components/CatalogImage";
 import { ViewAsToggle } from "@/components/ViewAsToggle";
 import { CatalogCallout } from "@/components/CatalogCallout";
 import { getDict, pick, type Locale } from "@/lib/i18n";
@@ -38,21 +37,9 @@ export function CategoryHeader({
       />
 
       <div className="mb-4 flex items-center justify-between gap-3 border-b border-[var(--color-rule)] pb-1">
-        <span className="flex min-w-0 items-center gap-2">
-          {category.imageUrl && (
-            <CatalogImage
-              imageUrl={category.imageUrl}
-              icon={category.icon}
-              alt=""
-              size={34}
-              className="h-[34px] w-[34px] shrink-0 object-contain"
-              eager
-            />
-          )}
-          <h1 className="text-[19px] font-bold text-[var(--color-navy)] lg:text-[21px]">
-            {pick(category, "name", locale)}
-          </h1>
-        </span>
+        <h1 className="min-w-0 text-[19px] font-bold text-[var(--color-navy)] lg:text-[21px]">
+          {pick(category, "name", locale)}
+        </h1>
         {category.productCount > 0 && (
           <ViewAsToggle
             t={textFor(t, VIEW_AS_TEXT)}

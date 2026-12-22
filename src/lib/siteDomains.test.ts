@@ -53,3 +53,13 @@ test("a page's canonical is its bare address, linked to its twins", () => {
   });
   assert.equal(pageAlternates("fa", "").canonical, "https://www.temex.ir/fa");
 });
+
+test("retired family paths have a single, stable target", async () => {
+  const { retiredFamilySlugs } = await import("./siteDomains");
+  assert.equal(retiredFamilySlugs.get("air-pressure-regulators"), "air-pressure-regulator");
+  for (const [from, to] of retiredFamilySlugs) {
+    assert.match(from, /^[a-z0-9-]+$/);
+    assert.match(to, /^[a-z0-9-]+$/);
+    assert.equal(retiredFamilySlugs.has(to), false);
+  }
+});
