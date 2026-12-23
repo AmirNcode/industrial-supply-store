@@ -10,7 +10,7 @@ import {
   isPriceOnRequest,
   type Currency,
 } from "@/lib/money";
-import { specValueLabel, isTechnicalValue } from "@/lib/specValues";
+import { isTechnicalValue } from "@/lib/specValues";
 import { priceLadder } from "@/lib/priceTiers";
 import { ProductIcon } from "./ProductIcon";
 
@@ -128,9 +128,9 @@ export function ProductDetails({
               const isNum = d.kind === "number" && typeof raw === "number";
               const text = isNum
                 ? formatSpecNumber(raw as number)
-                : specValueLabel(String(raw), locale);
+                : String(raw);
               // Same rule as the table: only genuinely technical values are
-              // forced LTR, or translated Persian phrases reorder wrongly.
+              // forced LTR, or a value entered in Persian reorders wrongly.
               const technical = isNum || isTechnicalValue(text);
               return (
                 <div

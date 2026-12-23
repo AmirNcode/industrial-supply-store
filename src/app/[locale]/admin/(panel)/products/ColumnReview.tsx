@@ -528,7 +528,7 @@ export function useColumnPlan({
               header,
               key: slugifyKey(header),
               labelEn: label,
-              labelFa: label,
+              labelFa: "",
               unit: "",
               specKind: "text",
               inTable: false,

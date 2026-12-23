@@ -244,7 +244,7 @@ export async function createCategory(
 ): Promise<CreateCategoryResult> {
   const en = nameEn.trim().replace(/\s+/g, " ");
   if (!en) return { ok: false, reason: "no-name" };
-  const fa = nameFa.trim().replace(/\s+/g, " ") || en;
+  const fa = nameFa.trim().replace(/\s+/g, " ");
   const normalized = normalizeTaxonomyName(en);
 
   return sql.begin(async (tx) => {
@@ -606,7 +606,7 @@ export async function createFamily(
   const en = nameEn.trim().replace(/\s+/g, " ");
   // A family with no English name has no slug and no table heading.
   if (en === "") return { ok: false, reason: "no-name" };
-  const fa = nameFa.trim().replace(/\s+/g, " ") || en;
+  const fa = nameFa.trim().replace(/\s+/g, " ");
   const normalized = normalizeTaxonomyName(en);
 
   return sql.begin(async (tx) => {

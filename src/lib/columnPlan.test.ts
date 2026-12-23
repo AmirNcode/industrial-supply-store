@@ -6,6 +6,7 @@ import {
   analyzeCsv,
   inferKind,
   parseNumeric,
+  parsePlanJson,
   plannedAliases,
   plannedDefs,
   prettifyLabel,
@@ -170,8 +171,21 @@ test("a quoted value with an embedded newline stays one field", () => {
 test("labels are prettified from the header", () => {
   const plan = headerFor(GATE_VALVE, "gate_seat_material_and_coating").plan;
   assert.equal(plan.role === "spec" && plan.labelEn, "Gate Seat Material And Coating");
-  // No machine translation — a wrong Persian valve term is worse than English.
-  assert.equal(plan.role === "spec" && plan.labelFa, "Gate Seat Material And Coating");
+  // Neither translated nor copied: empty shows the English heading, and keeps
+  // showing it after a correction.
+  assert.equal(plan.role === "spec" && plan.labelFa, "");
+});
+
+test("an import saves each Persian heading as it was: empty, typed or the same as English", () => {
+  const { plan } = headerFor(GATE_VALVE, "gate_seat_material_and_coating");
+  assert.ok(plan.role === "spec");
+  for (const labelFa of ["", "جنس نشیمنگاه", plan.labelEn]) {
+    const parsed = parsePlanJson(
+      JSON.stringify({ headers: [{ ...plan, labelFa }], dropKeys: [], mode: "update", skipBadRows: false }),
+    );
+    assert.ok(parsed);
+    assert.deepEqual(plannedDefs(parsed).map((d) => [d.labelEn, d.labelFa]), [[plan.labelEn, labelFa]]);
+  }
 });
 
 // ---------------------------------------------------------------------------

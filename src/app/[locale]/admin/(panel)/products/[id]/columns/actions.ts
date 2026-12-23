@@ -105,7 +105,8 @@ function parseEdits(
       // A blank heading renders as a column nobody can identify, so the key
       // stands in rather than nothing.
       labelEn: o.labelEn.trim() || o.key,
-      labelFa: o.labelFa.trim() || o.labelEn.trim() || o.key,
+      // Empty is allowed, and shows the English heading (`pick`).
+      labelFa: o.labelFa.trim(),
       unit: o.unit.trim(),
       kind: o.kind,
       inTable: o.inTable,

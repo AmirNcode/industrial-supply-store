@@ -9,10 +9,10 @@ type Tx = TransactionSql<{}>;
 /**
  * Editing a family's columns directly, outside an import.
  *
- * This is where the Persian labels arrive. An upload proposes a column with its
- * English header for both locales, because asking for forty translations at the
- * moment someone is trying to load a catalog is how the catalog does not get
- * loaded. Correcting them afterwards is a different job, done here.
+ * This is where the Persian labels arrive. An upload proposes a column with an
+ * English label only, because asking for forty translations at the moment
+ * someone is trying to load a catalog is how the catalog does not get loaded.
+ * Adding them afterwards is optional: an empty one shows the English label.
  */
 
 export type EditableDef = {

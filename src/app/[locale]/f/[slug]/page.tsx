@@ -37,7 +37,7 @@ import {
   type Currency,
 } from "@/lib/money";
 import { getFxRate, getPriceDisplayMode } from "@/lib/fx";
-import { specValueLabel, isTechnicalValue } from "@/lib/specValues";
+import { isTechnicalValue } from "@/lib/specValues";
 import { summaryDefsFor, summaryParts } from "@/lib/cardSummary";
 import {
   parseFilters,
@@ -74,9 +74,7 @@ export async function generateMetadata({
     alternates: pageAlternates(locale, `f/${slug}`),
     description: familyDescription(
       t.metaFamily,
-      // Not `pick`: it falls back to English, and an English line under a
-      // Persian title is worse than the name.
-      locale === "fa" ? family.descFa : family.descEn,
+      pick(family, "desc", locale),
       pick(family, "name", locale),
       formatInt(family.productCount, locale),
     ),
@@ -658,11 +656,10 @@ function SpecTable({
                       ? "—"
                       : isNum
                         ? formatSpecNumber(raw as number)
-                        : specValueLabel(String(raw), locale);
-                  // Only genuinely technical values (dimensions, codes, untranslated
-                  // Latin strings) get forced LTR. Translated words like
-                  // "بونا-ان (نیتریل)" must follow the page direction, or mixed
-                  // runs inside them reorder wrongly.
+                        : String(raw); // as entered, in both languages
+                  // Only genuinely technical values (dimensions, codes) get
+                  // forced LTR. A value entered in Persian must follow the page
+                  // direction, or mixed runs inside it reorder wrongly.
                   const technical = isNum || isTechnicalValue(text);
                   /*
                    * The leading spec column opens the row too.

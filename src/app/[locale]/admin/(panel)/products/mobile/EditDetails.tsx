@@ -98,9 +98,9 @@ export function EditDetails(
               label={t.catalogEditNameFa}
               value={nameFa}
               edited={nameFa !== node.nameFa}
-              error={failure?.field === "name" && !nameFa.trim() ? failure.text : null}
               editedLabel={t.mobileEdited}
               dir="rtl"
+              placeholder={t.catalogEditNameFaHint}
               maxLength={160}
               onChange={(value) => change({ nameFa: value })}
             />

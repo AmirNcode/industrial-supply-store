@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { CatalogImage } from "@/components/CatalogImage";
-import { getDict, type Locale } from "@/lib/i18n";
+import { getDict, pick, type Locale } from "@/lib/i18n";
 import { REQUEST_LIMITS } from "@/lib/requestLimits";
 import {
   saveCatalogMediaAction,
@@ -317,7 +317,7 @@ function Card({
         <CatalogImage
           imageUrl={entity.imageUrl}
           icon={entity.icon}
-          alt={locale === "fa" ? entity.nameFa : entity.nameEn}
+          alt={pick(entity, "name", locale)}
           size={76}
           className="max-h-[76px] max-w-[76px]"
         />
@@ -343,6 +343,7 @@ function Card({
               name={`card-nameFa-${key}`}
               value={nameFa}
               dir="rtl"
+              placeholder={t.catalogEditNameFaHint}
               onChange={(e) => onChange({ nameFa: e.target.value })}
             />
           </label>

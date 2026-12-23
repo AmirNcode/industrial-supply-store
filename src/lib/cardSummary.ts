@@ -2,7 +2,6 @@ import type { SpecDefRow } from "@/db/queries";
 import type { SpecBag } from "@/db/schema";
 import { pick, type Locale } from "@/lib/locale";
 import { formatSpecNumber } from "@/lib/money";
-import { specValueLabel } from "@/lib/specValues";
 
 /**
  * What a phone card leads with, when there are no column headings to read.
@@ -95,7 +94,7 @@ export function summaryParts(
       continue;
     }
 
-    const text = specValueLabel(String(raw), locale);
+    const text = String(raw);
     out.push({ label: null, value: text, ltr: /^[\x20-\x7E]*$/.test(text) });
   }
   return out;

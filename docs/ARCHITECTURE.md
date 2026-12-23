@@ -510,11 +510,27 @@ returns with `?error=`. Passwords and hidden fields are never kept.
 
 ## Catalog data and Persian display
 
-**Spec values are stored in English and translated when rendered**
-(`src/lib/specValues.ts`). A Persian copy per value would double the facet
-index and make filter URLs depend on language: `?f_material=Viton` must mean
-the same thing to an English-reading engineer and a Persian-reading buyer who
-share a link. `npm run i18n:missing` lists values that still render in English.
+**What staff enter is shown as entered, never translated by the site** (`pick`
+in `src/lib/locale.ts`). Persian text appears exactly as typed; an empty
+Persian field shows the current English, so a later English correction reaches
+the Persian page by itself. Persian identical to the English is a decision, not
+a missing translation. This covers names, descriptions, column headings, page
+titles and the family name saved with an order. Forms and imports never copy
+English into a Persian field, and stored values are never cleared for looking
+like a copy: the two cannot be told apart.
+
+**Spec values have one field and show the same text in both languages.** A
+Persian copy per value would double the facet index and make filter URLs depend
+on language: `?f_material=Viton` must mean the same thing to an English-reading
+engineer and a Persian-reading buyer who share a link.
+
+**Persian search words live apart from display** (`src/lib/searchAliases.ts`):
+they help a search find a family whose name is in English, and are never shown
+or saved.
+
+**The interface's own words must be Persian on Persian pages.** The dictionary
+type catches a missing key, and `src/lib/i18n.test.ts` catches one left in
+English. Neither looks at catalog content.
 
 **Dimensions and part numbers stay in Latin digits in both locales**, pinned
 `dir="ltr"`; prices and counts use Persian digits (`formatInt`, `formatPrice`).

@@ -87,8 +87,8 @@ nothing important; padding it hides the times there is.
 - **Match the surrounding code.** Comments here explain *why*, and the trap the
   decision avoids, not what the line does. Keep that.
 - **Both locales, always.** `src/lib/i18n.ts` types the Persian dictionary as
-  `typeof en`, so a missing key is a compile error — and `npm run i18n:missing`
-  lists values still in English — but a poor translation passes both. RTL is a
+  `typeof en`, so a missing key is a compile error — and `i18n.test.ts` fails on
+  one left in English — but a poor translation passes both. RTL is a
   first-class layout, not a mirror.
 - **`npm run lint`, `npm run typecheck` and `npm test` must all be clean**
   before you say you are finished. Add `npm run test:db` for anything touching
@@ -137,6 +137,7 @@ nothing important; padding it hides the times there is.
 - **Visitor stats (Umami, `lib/statsTracker.ts`, ARCHITECTURE "What reaches the browser"):** tracker and replay recorder are pinned copies in `public/stats/` (lint-ignored) — recopy both after an Umami upgrade; everything goes through `app/stats/api/*` with an allow-listed header set. Never proxy `/stats` with a rewrite: it forwards visitors' cookies. **A new page showing a customer's details needs `ReplayBlocked`** (segment layout) or it is recorded in session replays; a new keyed address needs a rule in `scrubStatsString` and the before-send filter. Events and replays only fire on www.temex.ir, so they can be confirmed only after deploy.
 - **A new public catalog page needs `alternates: pageAlternates(locale, barePath)`** in its own `generateMetadata` (never the locale layout, never with the query string), or Search Console counts it as a duplicate.
 - **Metadata routes (`sitemap.ts` etc.) prerender at build and hit the build's capped DB session pool** (`EMAXCONNSESSION` failed a deploy); serve database-backed files from a route handler with `s-maxage`.
+- **Catalog content is shown exactly as staff entered it** (`pick`, `lib/locale.ts`): Persian if typed, else the current English, never a dictionary translation — on pages, in titles or in saved orders. An empty or identical Persian field is a decision, not a gap: never fill, copy or clear it. Persian search words go in `lib/searchAliases.ts` and are never displayed.
 - **Persian search spelling (half-space, ي/ك, digits) is folded in `lib/searchText.ts` as the query runs**, never in `catalog_search_words` (`extensions.sql`): the live product index is built from that function and would go silently stale.
 - **Browser tests share one database across workers**: bring your own rows and clean up in a fixture (`e2e/home-families.spec.ts`), never edit rows you found.
 - **Keep this file current.** When you discover a non-obvious convention,

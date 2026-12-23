@@ -21,11 +21,11 @@ test("blank rows are skipped, even with boxes ticked", () => {
   assert.deepEqual(out, { ok: true, columns: [] });
 });
 
-test("labels fall back: English from the key, Persian from the English", () => {
+test("an English label falls back to the key; an empty Persian one stays empty", () => {
   const out = resolveNewColumns([row({ key: "psl_level" })], []);
   assert.ok(out.ok);
   assert.equal(out.columns[0].labelEn, "PSL Level");
-  assert.equal(out.columns[0].labelFa, "PSL Level");
+  assert.equal(out.columns[0].labelFa, "");
 });
 
 test("built-in fields, existing keys and repeats are refused", () => {
