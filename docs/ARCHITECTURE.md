@@ -354,7 +354,9 @@ time. And the opened card lists the table's own columns above the detail ones
 (`phoneDefs` in `ProductDetails`), because hiding columns without that left
 about 40% of the live catalog's column values unreachable on a phone. It costs
 the largest family 12 KB compressed. `e2e/phone-specifications.spec.ts` holds the
-rule: everything a desktop shows, once each, and nothing hidden.
+rule: everything a desktop shows, once each, and nothing hidden. The opened
+card reads: picture with price and availability, quantity and ADD,
+specifications, documents, so ordering never waits below a long list.
 `ProductCardList` still exists and is still correct for the category list view,
 whose rows span different families.
 
