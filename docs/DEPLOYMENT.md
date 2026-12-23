@@ -12,16 +12,16 @@ found the hard way, and most fail silently.
 | Production branch | `main` — pushing to it deploys |
 | Config | `vercel.ts` (committed). No `netlify.toml`; this is not a Netlify project |
 
-## Open before the next deploy
+Merging to `main` is releasing: it needs the owner's explicit approval, every
+time.
 
-- **Customer email verification (review M-13).** Deferred by Amir on
-  2026-09-30 so the review fixes could ship. Raise it with Amir before the
-  next deploy after that date: anyone can still register a real customer's address first
-  and lock the owner out of it. It needs an email or SMS provider (SMS fits
-  Iran better), which is Amir's cost decision. The detail: `signUpAction`
-  accepts any address and `createUser` rejects a second account with it, so
-  the real owner can never sign up and has no recovery. Fix: verify before the
-  address is bound, or at minimum give the admin a "release email" tool.
+**Review branches get no Vercel preview.** `git.deploymentEnabled` in
+`vercel.ts` names each branch that must stay local and in CI. Vercel reads the
+file from the pushed branch, so add a new branch's name in its first commit,
+before the first push. An entry for a merged branch does nothing and can go.
+
+What is waiting for release is listed at the top of
+[`FOLLOW-UPS.md`](FOLLOW-UPS.md).
 
 ## The two databases
 

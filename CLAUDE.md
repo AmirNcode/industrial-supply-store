@@ -138,6 +138,7 @@ nothing important; padding it hides the times there is.
 - **A new public catalog page needs `alternates: pageAlternates(locale, barePath)`** in its own `generateMetadata` (never the locale layout, never with the query string), or Search Console counts it as a duplicate.
 - **Metadata routes (`sitemap.ts` etc.) prerender at build and hit the build's capped DB session pool** (`EMAXCONNSESSION` failed a deploy); serve database-backed files from a route handler with `s-maxage`.
 - **Catalog content is shown exactly as staff entered it** (`pick`, `lib/locale.ts`): Persian if typed, else the current English, never a dictionary translation — on pages, in titles or in saved orders. An empty or identical Persian field is a decision, not a gap: never fill, copy or clear it. Persian search words go in `lib/searchAliases.ts` and are never displayed.
+- **Home page families are `app_settings` rows `home-tiles:<top category id>`** (`lib/homeTiles.ts`); a pin never publishes a hidden family. A renamed family address needs an entry in `retiredFamilySlugs` in the same release.
 - **Persian search spelling (half-space, ي/ك, digits) is folded in `lib/searchText.ts` as the query runs**, never in `catalog_search_words` (`extensions.sql`): the live product index is built from that function and would go silently stale.
 - **Browser tests share one database across workers**: bring your own rows and clean up in a fixture (`e2e/home-families.spec.ts`), never edit rows you found.
 - **Keep this file current.** When you discover a non-obvious convention,
@@ -145,6 +146,9 @@ nothing important; padding it hides the times there is.
   line. Don't add what's obvious from code.
 
 ## Product direction (decided, not yet built)
+
+- **Phase 2 (product addresses) is planned, not authorized.** The plan is `google-indexing/` on the owner's machine, starting at `TEMEX-SESSION-HANDOFF.md`; what is live and what waits for release is at the top of `docs/FOLLOW-UPS.md`.
+- **Each part number opens the family table, never a separate product page.** Visibility is the only publication step: no translation or search-engine approval workflow.
 
 - **Finance in the site means order money, not bookkeeping** — receipts, outstanding invoices, rep payouts, matching the bank's Excel statement against payments. Ledger, tax filings and payroll stay in the accountant's own software; the site helps it, never replaces it.
 - **Staff get named accounts with roles, behind one sign-in** — new departments are a role plus its tabs, never a separate site; reps fold in. Until it ships, the shared admin password is also the sales engineer's login, so weigh who can reach any new staff feature.

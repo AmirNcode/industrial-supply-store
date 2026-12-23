@@ -3,6 +3,30 @@
 Open work found in passing, with enough context to pick up cold. Delete an
 entry when it is done; move nothing here that belongs in a commit message.
 
+## Release state (22 December 2026)
+
+| Work | State |
+|---|---|
+| Phase 1: bilingual titles, homepage family controls, Persian search, visible-only sitemaps, retired-address redirect ([PR 9](https://github.com/AmirNcode/industrial-supply-store/pull/9), merge `bad7f81`) | **Live** |
+| Persian content rule: catalog text shown exactly as staff entered it ([PR 10](https://github.com/AmirNcode/industrial-supply-store/pull/10)) | **Waiting for review and the owner's approval.** Merge first |
+| Every specification on phones ([PR 11](https://github.com/AmirNcode/industrial-supply-store/pull/11)) | **Waiting for review and the owner's approval.** Independent of PR 10 |
+| Phase 2: a permanent address for each product, opening the family table | **Proposed only. Not authorized; do not start** |
+
+Neither open pull request has a migration, a new environment variable or a
+change to stored data, so each can be undone by reverting its merge. Update
+this table when either is released.
+
+Left over from these:
+
+1. **`ansi-caste-gate-valve` is misspelled in the live address.** Correcting it
+   needs an entry in `retiredFamilySlugs` (`lib/siteDomains.ts`) in the same
+   release, or the old address becomes a 404.
+2. **Persian fields that already hold a copy of the English stay as they are.**
+   A later English correction does not reach them until staff clear the field.
+   Do not clean them up automatically: a copy and a decision look the same.
+3. **Shop events (search, cart, order) are not confirmed on the live site.**
+   Page views are. They fire only on www.temex.ir, so no local test covers them.
+
 ## Free-tier usage (from the 2026-10-13/14 Supabase egress incident)
 
 Background: Supabase Free egress hit 6.08 / 5 GB in the cycle 15 Sep – 15 Oct
