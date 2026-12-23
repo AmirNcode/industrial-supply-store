@@ -5,7 +5,6 @@ import Link from "next/link";
 import type { Facet, SpecDefRow, Filters } from "@/db/queries";
 import { pick, type Locale } from "@/lib/locale";
 import type { MOBILE_FILTER_TEXT, TextFor } from "@/lib/clientText";
-import { specValueLabel } from "@/lib/specValues";
 import { formatSpecNumber, formatInt } from "@/lib/money";
 import {
   toggleHref,
@@ -184,7 +183,7 @@ export function MobileFilterBar({
                       const label =
                         def.kind === "number"
                           ? `${formatSpecNumber(Number(v.value))}${def.unit}`
-                          : specValueLabel(v.value, locale);
+                          : v.value;
                       const isOn = selected.has(v.value);
                       return (
                         <li key={v.value}>

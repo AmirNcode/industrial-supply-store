@@ -3,6 +3,37 @@
 Open work found in passing, with enough context to pick up cold. Delete an
 entry when it is done; move nothing here that belongs in a commit message.
 
+## Release state (22 December 2026)
+
+| Work | State |
+|---|---|
+| Phase 1: bilingual titles, homepage family controls, Persian search, visible-only sitemaps, retired-address redirect ([PR 9](https://github.com/AmirNcode/industrial-supply-store/pull/9), merge `bad7f81`) | **Live** |
+| Persian content rule: catalog text shown exactly as staff entered it ([PR 10](https://github.com/AmirNcode/industrial-supply-store/pull/10)) | **Reviewed and approved for release, 22 December 2026.** Live once this file is on `main` |
+| Every specification on phones ([PR 11](https://github.com/AmirNcode/industrial-supply-store/pull/11)) | **Reviewed and approved.** Released after PR 10 is verified on the live site |
+| Phase 2: a permanent address for each product, opening the family table | **Proposed only. Not authorized; do not start** |
+
+Neither pull request has a migration, a new environment variable or a change to
+stored data, so each can be undone by reverting its merge.
+
+Left over from these:
+
+1. **`ansi-caste-gate-valve` is misspelled in the live address.** Correcting it
+   needs an entry in `retiredFamilySlugs` (`lib/siteDomains.ts`) in the same
+   release, or the old address becomes a 404.
+2. **Persian fields that already hold a copy of the English stay as they are.**
+   A later English correction does not reach them until staff clear the field.
+   Do not clean them up automatically: a copy and a decision look the same.
+3. **Shop events (search, cart, order) are not confirmed on the live site.**
+   Page views are. They fire only on www.temex.ir, so no local test covers them.
+4. **Bringing an ignored import column back resets its settings.** Choosing
+   "Product spec" for a header the family already has as a column sends an empty
+   unit, text type, no filter and details-only placement, and the import saves
+   them. The headings are now kept; the rest needs `setRole` in
+   `ColumnReview.tsx` to start from the stored column instead of a blank one.
+5. **Closing punctuation jumps to the front in Persian tables.** "Behsazan
+   Jonoob Co." shows as ".Behsazan Jonoob Co": the table cell on the family page
+   has no `<bdi>`, unlike the details panel. Older than PR 10.
+
 ## Free-tier usage (from the 2026-10-13/14 Supabase egress incident)
 
 Background: Supabase Free egress hit 6.08 / 5 GB in the cycle 15 Sep – 15 Oct

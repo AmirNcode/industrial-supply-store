@@ -3,12 +3,15 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { saveHomeSelection, getHomeFamilies, getSitemapCatalog, getFamilyBySlug, search, suggest } from "./queries";
 import { sql } from "./index";
+import { pick } from "@/lib/locale";
 import type { HomeSelection } from "@/lib/homeTiles";
 import {
   createCategory,
   createFamily,
   getAdminTaxonomyNodes,
   saveAdminTaxonomyChanges,
+  updateCatalogCategory,
+  updateCatalogFamily,
 } from "./familyQueries";
 
 function assertLocalDatabase(): void {
@@ -287,28 +290,35 @@ test("an editor always opens on an order and the version that order came from", 
   }
 });
 
-test("search finds a family by the Persian name its page shows", async () => {
+test("a family named only in English is found by its Persian search word, and still shows English", async () => {
   assertLocalDatabase();
   const name = `Terms ${randomUUID().slice(0, 8)}`;
   const root = await createCategory(null, name, name);
   assert.ok(root.ok);
   try {
-    // Imported with English in both columns, so the page shows the fallback.
-    const family = await createFamily(root.id, "Strainer", "Strainer");
+    const family = await createFamily(root.id, "Strainer", "");
     assert.ok(family.ok);
     await sql`UPDATE categories SET is_visible = true WHERE id = ${root.id}`;
     await sql`UPDATE product_families SET is_visible = true, product_count = 1 WHERE id = ${family.id}`;
     const found = async () => (await search("صافی صنعتی")).families.some((f) => f.id === family.id);
     const suggested = async () =>
       (await suggest("صافی")).some((s) => s.type === "family" && s.slug === family.slug);
-    assert.equal(await found(), true);
-    assert.equal(await suggested(), true);
-    // A name sales typed is what the page shows, so the fallback stops applying.
+    // Persian left empty, or the same as the English: found either way.
+    for (const stored of ["", "Strainer"]) {
+      await sql`UPDATE product_families SET name_fa = ${stored} WHERE id = ${family.id}`;
+      assert.equal(await found(), true);
+      assert.equal(await suggested(), true);
+      // The word helped the search only. The result carries what staff entered.
+      const hit: { nameEn: string; nameFa: string } | undefined = (await search("صافی صنعتی")).families.find((f) => f.id === family.id);
+      assert.equal(hit?.nameFa, stored);
+      assert.equal(pick(hit!, "name", "fa"), "Strainer");
+    }
+    // A name sales typed is searched as typed, so the search word stops applying.
     await sql`UPDATE product_families SET name_fa = 'فیلتر ویژه' WHERE id = ${family.id}`;
     assert.equal(await found(), false);
     assert.equal(await suggested(), false);
 
-    // The fallback name is written with a half-space; most people type a space.
+    // The search word is written with a half-space; most people type a space.
     await sql`UPDATE categories SET name_en = 'Industrial Pumps', name_fa = 'Industrial Pumps' WHERE id = ${root.id}`;
     for (const typed of ["پمپ\u200cهای صنعتی", "پمپ های صنعتی"]) {
       assert.equal((await search(typed)).categories.some((c) => c.id === root.id), true, typed);
@@ -424,4 +434,56 @@ test("English and part-number searches rank as before, whichever keyboard typed 
 
 after(async () => {
   await sql.end({ timeout: 5 });
+});
+
+test("a Persian name can be created empty, cleared and kept through unrelated saves", async () => {
+  assertLocalDatabase();
+  const name = `Optional ${randomUUID().slice(0, 8)}`;
+  const root = await createCategory(null, name, "");
+  assert.ok(root.ok);
+  try {
+    const family = await createFamily(root.id, "Gate Valve", "");
+    assert.ok(family.ok);
+    const stored = async () => {
+      const [f] = await sql<{ nameEn: string; nameFa: string }[]>`
+        SELECT name_en AS "nameEn", name_fa AS "nameFa" FROM product_families WHERE id = ${family.id}`;
+      const [c] = await sql<{ nameFa: string }[]>`SELECT name_fa AS "nameFa" FROM categories WHERE id = ${root.id}`;
+      return { family: f, category: c.nameFa };
+    };
+    assert.deepEqual(await stored(), { family: { nameEn: "Gate Valve", nameFa: "" }, category: "" });
+
+    const edit = (names?: { nameEn: string; nameFa: string }) =>
+      saveAdminTaxonomyChanges(
+        [],
+        [
+          { kind: "family", id: family.id, aboutEn: "About", aboutFa: "", names },
+          { kind: "category", id: root.id, aboutEn: "About", aboutFa: "", names: names && { ...names, nameEn: name } },
+        ],
+        [],
+      );
+    // Typed, then cleared, then an English correction with Persian still empty.
+    for (const names of [
+      { nameEn: "Gate Valve", nameFa: "شیر دروازه‌ای" },
+      { nameEn: "Gate Valve", nameFa: "" },
+      { nameEn: "Forged Gate Valve", nameFa: "" },
+    ]) {
+      assert.equal(await edit(names), true);
+      assert.deepEqual(await stored(), { family: names, category: names.nameFa });
+      assert.equal(pick((await stored()).family, "name", "fa"), names.nameFa || names.nameEn);
+    }
+
+    // Stored text is never cleared or refreshed because it matches the English.
+    const same = { nameEn: "Forged Gate Valve", nameFa: "Forged Gate Valve" };
+    assert.equal(await edit(same), true);
+    assert.equal(await edit(), true);
+    assert.deepEqual((await stored()).family, same);
+
+    // The category editor's own writers, clearing both.
+    const rest = { aboutEn: "", aboutFa: "", isVisible: false, imageUrl: undefined, diagramUrl: undefined };
+    assert.equal(await updateCatalogFamily({ id: family.id, nameEn: "Gate Valve", nameFa: "", ...rest }), true);
+    assert.equal(await updateCatalogCategory({ id: root.id, nameEn: name, nameFa: "", ...rest }), true);
+    assert.deepEqual(await stored(), { family: { nameEn: "Gate Valve", nameFa: "" }, category: "" });
+  } finally {
+    await sql`DELETE FROM categories WHERE id = ${root.id}`;
+  }
 });

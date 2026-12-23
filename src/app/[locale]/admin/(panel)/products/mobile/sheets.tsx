@@ -242,7 +242,7 @@ export function CreateSheet({
           <p className="mtx-sheet-path">{parentPath}</p>
         </div>
         <label className="mtx-field">
-          <span className="mtx-field-label">{t.taxonomyName}</span>
+          <span className="mtx-field-label">{t.catalogEditNameEn}</span>
           <input
             type="text"
             className={`mtx-input ${error ? "is-invalid" : ""}`}

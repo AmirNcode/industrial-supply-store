@@ -9,8 +9,8 @@ import { routes, type VercelConfig } from "@vercel/config/v1";
  */
 export const config: VercelConfig = {
   framework: "nextjs",
-  // Keep this review branch local and in CI until release approval.
-  git: { deploymentEnabled: { "codex/temex-phase-1-discovery": false } },
+  // Keep these review branches local and in CI until release approval.
+  git: { deploymentEnabled: { "review/persian-content-rule": false, "review/mobile-specifications": false } },
 
   /**
    * Put the functions next to the database.

@@ -5,7 +5,6 @@ import { updateQtyAction, removeLineAction } from "@/app/actions";
 import { CartPageSync } from "@/components/CartPageSync";
 import { isLocale, getDict, familyLabel, type Locale } from "@/lib/i18n";
 import { customerCurrencyFor, formatPrice, formatInt } from "@/lib/money";
-import { specValueLabel } from "@/lib/specValues";
 import { getFxRate, getPriceDisplayMode } from "@/lib/fx";
 import { currentRep } from "@/lib/repSession";
 import { readOrderingFor } from "@/lib/repOrderContext";
@@ -138,9 +137,7 @@ export default async function CartPage({
               const note = stockNote(splitById.get(line.productId));
               const summary = Object.entries(line.specs)
                 .slice(0, 3)
-                .map(([, v]) =>
-                  typeof v === "number" ? String(v) : specValueLabel(String(v), l),
-                )
+                .map(([, v]) => String(v))
                 .join(" · ");
               return (
                 <li key={line.productId} className="py-3">
@@ -228,9 +225,7 @@ export default async function CartPage({
                   // reprinting the whole spec table into the cart.
                   const summary = Object.entries(line.specs)
                     .slice(0, 3)
-                    .map(([, v]) =>
-                      typeof v === "number" ? String(v) : specValueLabel(String(v), l),
-                    )
+                    .map(([, v]) => String(v))
                     .join(" · ");
                   return (
                     <tr key={line.productId}>

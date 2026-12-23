@@ -246,8 +246,12 @@ test("constraints, corruption detection, and derived reconciliation share one in
             inDetail: false,
             mobile: false,
           };
-          const added = { ...bore, key: "weight", labelEn: "Weight", labelFa: "وزن", unit: "kg", filterable: true };
-          await saveColumnsInTransaction(sp, family.id, [bore], [], [added]);
+          const added = { ...bore, key: "weight", labelEn: "Weight", labelFa: "", unit: "kg", filterable: true };
+          // One Persian heading cleared, one never entered: both stay empty.
+          await saveColumnsInTransaction(sp, family.id, [{ ...bore, labelFa: "" }], [], [added]);
+          const headings = await sp<{ labelFa: string }[]>`
+            SELECT label_fa AS "labelFa" FROM spec_defs WHERE family_id = ${family.id} AND key IN ('bore', 'weight')`;
+          assert.deepEqual(headings.map((row) => row.labelFa), ["", ""]);
 
           const defs = await sp<{ key: string; sort: number; unit: string; filterable: boolean }[]>`
             SELECT key, sort, unit, filterable FROM spec_defs

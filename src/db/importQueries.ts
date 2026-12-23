@@ -360,9 +360,10 @@ async function syncColumns(tx: Tx, family: FamilyForImport, plan: ImportPlan) {
         ${chunk.map((d) => d.csvAlias ?? "")}::text[]
       ) AS u(key, label_en, label_fa, unit, kind, filterable, sort, in_table,
              in_detail, csv_alias)
+      -- An existing column keeps its headings. The review screen has no box for
+      -- them, and a column brought back from "ignored" arrives with the file's
+      -- own header and no Persian, which erased what staff had typed.
       ON CONFLICT (family_id, key) DO UPDATE SET
-        label_en = EXCLUDED.label_en,
-        label_fa = EXCLUDED.label_fa,
         unit = EXCLUDED.unit,
         kind = EXCLUDED.kind,
         filterable = EXCLUDED.filterable,

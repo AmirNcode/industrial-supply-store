@@ -58,6 +58,20 @@ reach every page under it. Filtered and paged views stay barred in
 URLs leave Search Console only as Google drops them, and unbarring them to
 speed that up would bring back the per-request database reads.
 
+- **Titles and descriptions** name what is on the page (`lib/pageMeta.ts`) and
+  follow the catalog content rule below. A family without a short description
+  uses its name. The home page writes its brand out in full, because the
+  layout's title template does not reach a page in its own segment.
+- **Sitemaps** (`/sitemap/fa.xml`, `/sitemap/en.xml`) list visible families
+  that have products, and their ancestor categories. Both lists come from the
+  same rows, so hiding the last family removes its category too.
+- **A renamed family address** goes in `retiredFamilySlugs`
+  (`lib/siteDomains.ts`), pointing straight at the current slug. The page then
+  redirects permanently and keeps the query string. Add only a confirmed
+  equivalent. A live family with the old slug always wins over the redirect.
+- **Visibility is the publication decision.** Nothing asks for a second
+  approval before a page may be indexed.
+
 `(panel)` is a route group — it does not appear in URLs. Its `layout.tsx`
 checks the session too, which is why `/admin/login` sits **outside** it: a
 check wrapping the login page would redirect the login page to itself.
@@ -508,13 +522,57 @@ starts the response before the page can answer, and every 404 becomes a 200.
 values live in the tab's session storage and are put back only when the page
 returns with `?error=`. Passwords and hidden fields are never kept.
 
+## Homepage families
+
+Each top category shows its first five families as picture tiles and links to
+the rest. Staff change the number (1 to 10) and the order at Admin → Products →
+Homepage families. The choice is one `app_settings` row per top category,
+`home-tiles:<category id>`, holding `count` and `pins` (`lib/homeTiles.ts`).
+
+- Pinned families come first, then the catalog's own order fills the rest. With
+  no row, the page uses five tiles in catalog order.
+- A pin never publishes anything: `getHomeFamilies` checks again on every
+  build that a family is visible and has products, and `saveHomeSelection`
+  refuses a family that is hidden, empty or under another category.
+- Staff share one login, so a save carries the value the editor was opened on.
+  If someone else has saved since, it is refused instead of undoing their work.
+- A save refreshes both languages' home pages.
+
 ## Catalog data and Persian display
 
-**Spec values are stored in English and translated when rendered**
-(`src/lib/specValues.ts`). A Persian copy per value would double the facet
-index and make filter URLs depend on language: `?f_material=Viton` must mean
-the same thing to an English-reading engineer and a Persian-reading buyer who
-share a link. `npm run i18n:missing` lists values that still render in English.
+**What staff enter is shown as entered, never translated by the site** (`pick`
+in `src/lib/locale.ts`). Persian text appears exactly as typed; an empty
+Persian field shows the current English, so a later English correction reaches
+the Persian page by itself. Persian identical to the English is a decision, not
+a missing translation. This covers names, descriptions, column headings, page
+titles and the family name saved with an order. Forms and imports never copy
+English into a Persian field, and stored values are never cleared for looking
+like a copy: the two cannot be told apart.
+
+**Spec values have one field and show the same text in both languages.** A
+Persian copy per value would double the facet index and make filter URLs depend
+on language: `?f_material=Viton` must mean the same thing to an English-reading
+engineer and a Persian-reading buyer who share a link.
+
+**Persian search words live apart from display** (`src/lib/searchAliases.ts`):
+they help a search find a family whose name is in English, and are never shown
+or saved.
+
+**The interface's own words must be Persian on Persian pages.** The dictionary
+type catches a missing key, and `src/lib/i18n.test.ts` catches one left in
+English. Neither looks at catalog content.
+
+**Tests that hold these rules.** Change the rule only with the owner's word,
+never the test to get a pass:
+
+| Rule | Test |
+| --- | --- |
+| Shown as entered, from the admin form to the storefront | `e2e/persian-content.spec.ts`, `lib/catalogTerms.test.ts` |
+| Imports and new columns leave Persian empty | `lib/columnPlan.test.ts`, `lib/newColumns.test.ts` |
+| Orders save the name as entered | `db/instantCheckout.integration.test.ts` |
+| Search words, visibility, home page order, sitemap | `db/taxonomyAdmin.integration.test.ts`, `lib/searchText.test.ts` |
+| Home page editor | `e2e/home-families.spec.ts`, `lib/homeTiles.test.ts` |
+| Addresses, titles, retired links | `lib/siteDomains.test.ts`, `lib/pageMeta.test.ts` |
 
 **Dimensions and part numbers stay in Latin digits in both locales**, pinned
 `dir="ltr"`; prices and counts use Persian digits (`formatInt`, `formatPrice`).

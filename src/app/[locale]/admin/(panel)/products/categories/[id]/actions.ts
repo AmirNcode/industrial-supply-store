@@ -108,7 +108,8 @@ export async function saveCatalogMediaAction(
 
     const nameEn = String(formData.get(`nameEn_${i}`) ?? "").trim();
     const nameFa = String(formData.get(`nameFa_${i}`) ?? "").trim();
-    if (!nameEn || !nameFa) {
+    // Only English is required: an empty Persian name shows the English one.
+    if (!nameEn) {
       fail("no-name");
       continue;
     }

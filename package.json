@@ -27,7 +27,6 @@
     "db:seed": "tsx src/seed/index.ts",
     "db:seed:reps": "tsx scripts/seed-reps.mts",
     "db:seed:checkout": "tsx scripts/seed-checkout-demo.mts",
-    "i18n:missing": "tsx scripts/find-untranslated.mjs",
     "db:migrate:remote": "dotenv -e .env.remote -- tsx scripts/migrate.mts",
     "db:migrate:check:remote": "dotenv -e .env.remote -- tsx scripts/migrate.mts --dry-run",
     "db:backup:remote": "dotenv -e .env.remote -- tsx scripts/backup-database.mts",

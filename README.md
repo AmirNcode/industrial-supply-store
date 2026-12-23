@@ -39,6 +39,7 @@ when something will not connect.
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Routes, the three auth systems, the invariants that bite, where things live. |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Vercel, the two Supabase projects, environment variables, migration order, and the traps that have already caused incidents. |
 | [`docs/LOCAL-DEV.md`](docs/LOCAL-DEV.md) | Running it on a Mac, step by step. |
+| [`docs/FOLLOW-UPS.md`](docs/FOLLOW-UPS.md) | Open work, including what is waiting for release. |
 
 ## Stack
 
@@ -52,7 +53,7 @@ production instance will be self-hosted with `docker-compose.yml`.
 
 - `/admin` is one shared password: no named staff accounts, no MFA. The audit
   trail records "admin", not a person.
-- No email or SMS. Customer email addresses are never verified (see
-  `docs/DEPLOYMENT.md`, "Open before the next deploy").
+- No SMS. Email goes out only where `RESEND_API_KEY` is set; without it,
+  messages are only recorded at `/admin/emails`.
 - Product imagery is in-house SVG line art wherever no picture has been set.
 - Run `npm run audit:prod` before releases.
