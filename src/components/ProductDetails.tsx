@@ -39,6 +39,7 @@ import { ProductIcon } from "./ProductIcon";
 export function ProductDetails({
   specs,
   defs,
+  phoneDefs = [],
   documents,
   imageUrl,
   imageAlt,
@@ -49,6 +50,13 @@ export function ProductDetails({
   specs: SpecBag;
   /** Only the `detail`-tier columns; the caller has already split them. */
   defs: SpecDefRow[];
+  /**
+   * The `table`-tier columns that are not also `detail`: a desktop shows them
+   * in the row above, a phone has no columns to show them in. They are listed
+   * here for phones only (`lg:hidden` is where the table becomes cards), so
+   * that opening a card gives everything the desktop table does.
+   */
+  phoneDefs?: SpecDefRow[];
   documents: ProductDocument[];
   imageUrl: string;
   imageAlt: string;
@@ -66,10 +74,12 @@ export function ProductDetails({
 
   // A column the family declares but this product has no value for would
   // otherwise print a row of dashes down the whole list.
-  const rows = defs.filter((d) => {
+  const filled = (d: SpecDefRow) => {
     const v = specs[d.key];
     return v !== null && v !== undefined && v !== "";
-  });
+  };
+  const rows = defs.filter(filled);
+  const phoneRows = phoneDefs.filter(filled);
 
   /*
    * A family whose columns are all `table`-tier has nothing to say down here,
@@ -78,9 +88,12 @@ export function ProductDetails({
    * ~16 elements per product describing nothing. Measured on `ball-bearings`,
    * which has no detail columns at all: skipping them takes the panel's cost
    * over 100 rows from +37.7 KB to +27.9 KB gzipped.
+   *
+   * A phone still needs the table's values, so they are listed for it alone,
+   * and a picture only if there is one.
    */
   const bare = rows.length === 0 && documents.length === 0;
-  if (bare) {
+  if (bare && phoneRows.length === 0) {
     return (
       <div className="detail-sticky flex px-2 py-3">
         {order && <OrderPanel {...order} locale={locale} />}
@@ -93,37 +106,43 @@ export function ProductDetails({
     // row it sits in spans a table that is usually wider than the screen — a
     // 47-column family always is — so without it the second column of specs
     // sits off-screen and is only reachable by scrolling the table sideways.
+    //
+    // A phone shows the same parts in another order (globals.css): picture with
+    // price, then the order controls, then the specifications and documents.
     <div className="detail-sticky flex flex-wrap items-start gap-4 px-2 py-3">
-      <div className="flex w-[120px] shrink-0 flex-col items-center gap-1">
-        {imageUrl ? (
-          // Supplier images may use HTTP or arbitrary hosts, so Next's HTTPS
-          // optimiser cannot safely handle every value accepted by the admin.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={imageUrl}
-            alt={imageAlt}
-            className="max-h-[110px] w-full rounded-[3px] border border-[var(--color-rule-light)] object-contain"
-          />
-        ) : (
-          <span className="flex h-[110px] w-full flex-col items-center justify-center gap-1 rounded-[3px] border border-dashed border-[var(--color-rule)] bg-[var(--color-paper)]">
-            <ProductIcon name={icon} size={40} />
-            <span className="text-[10px] text-[var(--color-ink-faint)]">
-              {t.productNoImage}
+      {(!bare || imageUrl) && (
+        <div className={`detail-photo flex w-[120px] shrink-0 flex-col items-center gap-1 ${bare ? "lg:hidden" : ""}`}>
+          {imageUrl ? (
+            // Supplier images may use HTTP or arbitrary hosts, so Next's HTTPS
+            // optimiser cannot safely handle every value accepted by the admin.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={imageUrl}
+              alt={imageAlt}
+              className="max-h-[110px] w-full rounded-[3px] border border-[var(--color-rule-light)] object-contain"
+            />
+          ) : (
+            <span className="flex h-[110px] w-full flex-col items-center justify-center gap-1 rounded-[3px] border border-dashed border-[var(--color-rule)] bg-[var(--color-paper)]">
+              <ProductIcon name={icon} size={40} />
+              <span className="text-[10px] text-[var(--color-ink-faint)]">
+                {t.productNoImage}
+              </span>
             </span>
-          </span>
-        )}
-      </div>
+          )}
+        </div>
+      )}
 
-      <div className="min-w-[240px] flex-1">
+      <div className={`detail-specs min-w-[240px] flex-1 ${bare ? "lg:hidden" : ""}`}>
         <h4 className="mb-1 text-[12px] font-bold text-[var(--color-navy)]">
           {t.productDetails}
         </h4>
-        {rows.length === 0 ? (
+        {rows.length === 0 && (
           // Reachable when the product has documents but no detail values.
-          <p className="text-[12px] text-[var(--color-ink-muted)]">—</p>
-        ) : (
+          <p className={`text-[12px] text-[var(--color-ink-muted)] ${phoneRows.length > 0 ? "max-lg:hidden" : ""}`}>—</p>
+        )}
+        {rows.length + phoneRows.length > 0 && (
           <dl className="grid grid-cols-1 gap-x-6 gap-y-0.5 sm:grid-cols-2">
-            {rows.map((d) => {
+            {[...phoneRows, ...rows].map((d, i) => {
               const raw = specs[d.key];
               const isNum = d.kind === "number" && typeof raw === "number";
               const text = isNum
@@ -135,7 +154,9 @@ export function ProductDetails({
               return (
                 <div
                   key={d.key}
-                  className="flex items-baseline justify-between gap-3 border-b border-dotted border-[var(--color-rule-light)] py-0.5"
+                  className={`flex items-baseline justify-between gap-3 border-b border-dotted border-[var(--color-rule-light)] py-0.5 ${
+                    i < phoneRows.length ? "lg:hidden" : ""
+                  }`}
                 >
                   <dt className="text-[11px] text-[var(--color-ink-muted)]">
                     {pick(d, "label", locale)}
@@ -278,7 +299,7 @@ function OrderPanel({
         </div>
       )}
 
-      <div className="flex items-end gap-2">
+      <div className="order-qty flex items-end gap-2">
         {/* A plain block, not a <label>: a label hands a tap on its text to
             its first control, which here is the minus button, so tapping the
             word "Qty" lowered the quantity (review R-16). The field is named

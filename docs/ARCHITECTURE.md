@@ -361,11 +361,24 @@ downloads the original.
 **The family page's phone cards are the table's own rows.** There is one set of
 markup; `globals.css` folds `.catalog-table` rows into cards below `lg` using
 the `data-cell` attributes on each `<td>`. A new cell needs a `data-cell` and a
-`grid-area`, or it will land in the card layout unplaced. The summary line is
-the one piece of phone-only content, computed per page by
-`src/lib/cardSummary.ts` because "which specs distinguish these rows" cannot be
-answered one row at a time. `ProductCardList` still exists and is still correct
-for the category list view, whose rows span different families.
+`grid-area`, or it will land in the card layout unplaced. Two pieces are
+phone-only. The summary line is computed per page by `src/lib/cardSummary.ts`
+because "which specs distinguish these rows" cannot be answered one row at a
+time. And the opened card lists the table's own columns above the detail ones
+(`phoneDefs` in `ProductDetails`), because hiding columns without that left
+1,446 of the live catalog's 3,519 table-column values unreachable on a phone
+(41%, one language, 26 visible families, 320 products, December 2026). Counted
+by reading each family's columns and `specs` from the database and looking for
+each value with its heading in the visible text of the opened card, so hidden
+columns and empty values are not in the total. Table and detail values together
+are 7,847 per language. It costs the largest family 12 KB compressed. `e2e/phone-specifications.spec.ts` holds the
+rule: everything a desktop shows, once each, and nothing hidden. The opened
+card reads: picture with price and availability, quantity and ADD,
+specifications, documents, so ordering never waits below a long list. That
+order is CSS `order` over unchanged markup, so a screen reader or keyboard on a
+phone still meets the specifications before the ADD button.
+`ProductCardList` still exists and is still correct for the category list view,
+whose rows span different families.
 
 **`.table-card` must not be given `overflow`.** The catalog table's head is
 `position: sticky`, which binds to the nearest scroll container — so a wrapper

@@ -117,6 +117,7 @@ nothing important; padding it hides the times there is.
 - **New checkout/account wording goes in `src/lib/i18nCheckout.ts`**, both objects.
 - `npm run db:seed:checkout` (local only) sets seller contact, a fake bank account, VAT and stock on four families so every checkout path can be walked.
 - **Phone inputs are 16px by one `!important` rule at the end of `globals.css`** (iOS zooms below that); never fix zoom with `maximum-scale`/`user-scalable`. `e2e/phone-input-size.spec.ts` fails on any smaller field.
+- **An opened phone card shows every value the desktop shows, once** (`phoneDefs` in `ProductDetails`): a new visible column or detail must reach both, and hidden columns neither. `e2e/phone-specifications.spec.ts` holds it.
 - **Per-address rate limits count an IPv6 visitor by /64** (`rateLimitAddressKey`); a per-email limit keys on `mailboxKey()`, not the typed text.
 - **A rep may change a customer's email only under the reset rule** (`repMayEditEmail`, enforced in `updateCustomerForRep`'s UPDATE): the email is what code sign-in trusts.
 - **Browser components outside admin never import `i18n.ts`** — the server parent passes words with `textFor` (`lib/clientText.ts`); language helpers come from `lib/locale.ts`. `clientText.test.ts` fails otherwise.

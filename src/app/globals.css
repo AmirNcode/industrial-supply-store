@@ -1162,10 +1162,49 @@ html[lang="fa"] .qty-label {
   .catalog-table tr.detail-row > td {
     padding: 0 8px 10px;
   }
-  /* Sideways stickiness is for a table that scrolls sideways. */
+  /*
+   * Sideways stickiness is for a table that scrolls sideways.
+   *
+   * An opened card reads: picture beside price and availability, quantity and
+   * ADD, then every specification, then documents. Buying stays near the top
+   * however long the list is, and only the order changes, not the markup.
+   */
   .catalog-table .detail-sticky {
     position: static;
     max-width: none;
+    display: grid;
+    grid-template-columns: minmax(0, 120px) minmax(168px, 1fr);
+    gap: 12px;
+  }
+  .catalog-table .detail-sticky > .detail-photo {
+    width: auto;
+  }
+  .catalog-table .detail-sticky > .order-panel {
+    width: auto;
+    order: 1;
+  }
+  .catalog-table .detail-sticky:not(:has(> .detail-photo)) > .order-panel {
+    grid-column: 1 / -1;
+  }
+  .catalog-table .detail-sticky > .detail-specs {
+    order: 2;
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  /* Availability belongs with the price, above the controls. */
+  .catalog-table .order-panel > .order-qty,
+  .catalog-table .order-panel > .order-add {
+    order: 1;
+  }
+  /* A long value wraps beside its label instead of squeezing it out. */
+  .catalog-table .detail-specs dt {
+    flex-shrink: 0;
+    max-width: 50%;
+  }
+  .catalog-table .detail-specs dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: end;
   }
 }
 
