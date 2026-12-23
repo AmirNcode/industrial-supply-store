@@ -550,6 +550,9 @@ function SpecTable({
    */
   const tableDefs = defs.filter((d) => d.inTable);
   const detailDefs = defs.filter((d) => d.inDetail);
+  // A phone has no columns, so an opened card lists these as well. A column
+  // marked for both places is in the details already, and is not repeated.
+  const phoneDefs = tableDefs.filter((d) => !d.inDetail);
   /*
    * Part no., the phone card cell, the spec columns, pack, price, in-cart.
    *
@@ -726,6 +729,7 @@ function SpecTable({
                   <ProductDetails
                     specs={p.specs}
                     defs={detailDefs}
+                    phoneDefs={phoneDefs}
                     documents={p.documents}
                     imageUrl={p.imageUrl}
                     imageAlt={p.partNumber}
