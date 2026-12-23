@@ -638,8 +638,13 @@ function SpecTable({
                     {summaryParts(p.specs, cardDefs, locale).map((part, i) => (
                       <span key={i}>
                         {i > 0 && <span className="text-[var(--color-ink-faint)]"> · </span>}
-                        {part.label && <span>{part.label} </span>}
-                        <bdi className={part.ltr ? "tech" : undefined}>{part.value}</bdi>
+                        {/* Label and number isolated together: two English
+                            labels in Persian text join into one run, and each
+                            number lands beside the other's label. */}
+                        <bdi>
+                          {part.label && <span>{part.label} </span>}
+                          <bdi className={part.ltr ? "tech" : undefined}>{part.value}</bdi>
+                        </bdi>
                       </span>
                     ))}
                   </span>

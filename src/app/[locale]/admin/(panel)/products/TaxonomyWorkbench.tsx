@@ -1075,7 +1075,7 @@ function CreateForm({
         className="admin-input"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder={t.taxonomyName}
+        placeholder={t.catalogEditNameEn}
         autoFocus
         maxLength={160}
       />

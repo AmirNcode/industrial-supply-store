@@ -70,7 +70,8 @@ export function summaryDefsFor(
  * Concatenating Persian labels with Latin values garbles genuinely: without
  * isolation the bidi algorithm reorders each Latin run against the surrounding
  * RTL text, so "قطر داخلی 3mm" rendered with the number detached from its
- * label. The caller wraps each value in `<bdi>`.
+ * label. The caller wraps each value in `<bdi>`, and each label with its value
+ * in another: an English label on a Persian page needs both.
  */
 export function summaryParts(
   specs: SpecBag,

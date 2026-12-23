@@ -131,3 +131,27 @@ test("a Persian column heading can be cleared, and the table shows the English o
   await expect(headings).toContainText("Pressure Unit");
   await expect(headings).not.toContainText("یکای فشار");
 });
+
+test("English labels on a Persian phone card keep each number beside its own label", async ({ page, isMobile, family }) => {
+  test.skip(!isMobile, "The card title exists on phones only.");
+  await sql`
+    INSERT INTO spec_defs (family_id, key, label_en, label_fa, kind, in_table, sort) VALUES
+      (${family.id}, 'ratio', 'Ratio', '', 'number', true, 3), (${family.id}, 'flow', 'Flow', '', 'number', true, 4)`;
+  await sql`UPDATE products SET specs = ${sql.json({ ratio: 72, flow: 3.3 })} WHERE family_id = ${family.id}`;
+
+  await page.goto(`/fa/f/${family.slug}`);
+  // Read left to right on screen. Without isolation the two pairs join into one
+  // English run, and it shows "3.3 Ratio 72 · Flow".
+  const read = await page.locator(".card-summary").first().evaluate((title) => {
+    const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+    const words: { text: string; left: number }[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!/[a-z0-9]/i.test(node.textContent ?? "")) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      words.push({ text: node.textContent!.trim(), left: range.getBoundingClientRect().left });
+    }
+    return words.sort((a, b) => a.left - b.left).map((word) => word.text);
+  });
+  expect(read).toEqual(["Flow", "3.3", "Ratio", "72"]);
+});
