@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { test as base, expect } from "@playwright/test";
 import { getDict } from "../src/lib/i18n";
-import { adminSignIn, freshAddressHeader, localSql } from "./shop";
+import { addToCart, adminSignIn, freshAddressHeader, localSql } from "./shop";
 
 /**
  * The Persian content rule, from the admin form to the storefront: text staff
@@ -78,6 +78,31 @@ test("Persian text can be cleared, and the storefront follows the current Englis
   await sql`UPDATE product_families SET name_en = 'Y Strainer' WHERE id = ${family.id}`;
   await storefront();
   await expect(title).toHaveText("Y Strainer");
+});
+
+test("empty Persian names leave no blank anywhere a buyer meets them", async ({ page, family }) => {
+  const part = `PC${family.tag}`.toUpperCase();
+  const english = `Content ${family.tag}`;
+  await sql`UPDATE categories SET name_fa = '' WHERE id = ${family.categoryId}`;
+  await sql`UPDATE product_families SET name_fa = '', desc_en = 'Keeps lines clean.' WHERE id = ${family.id}`;
+
+  await page.goto(`/fa/c/${family.slug}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(english);
+  await expect(page).toHaveTitle(new RegExp(`^${english}`));
+  await expect(page.locator(`main a[href="/fa/f/${family.slug}"]`).filter({ hasText: "Strainer" }).first()).toBeVisible();
+
+  await page.goto(`/fa/f/${family.slug}`);
+  await expect(page.locator("main").getByRole("link", { name: english }).first()).toBeAttached();
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /^Keeps lines clean\. ۱ /);
+
+  await page.goto(`/fa/search?q=${part}`);
+  await expect(page.locator("main")).toContainText(part);
+  await expect(page.locator("main")).toContainText("Strainer");
+
+  await page.setExtraHTTPHeaders(freshAddressHeader());
+  await addToCart(page, "fa", family.slug);
+  await page.goto("/fa/cart");
+  await expect(page.locator("main")).toContainText("Strainer");
 });
 
 test("a Persian column heading can be cleared, and the table shows the English one", async ({ page, isMobile, family }) => {
