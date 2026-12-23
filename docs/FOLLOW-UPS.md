@@ -8,8 +8,8 @@ entry when it is done; move nothing here that belongs in a commit message.
 | Work | State |
 |---|---|
 | Phase 1: bilingual titles, homepage family controls, Persian search, visible-only sitemaps, retired-address redirect ([PR 9](https://github.com/AmirNcode/industrial-supply-store/pull/9), merge `bad7f81`) | **Live** |
-| Persian content rule: catalog text shown exactly as staff entered it ([PR 10](https://github.com/AmirNcode/industrial-supply-store/pull/10)) | **Reviewed and approved for release, 22 December 2026.** Live once this file is on `main` |
-| Every specification on phones ([PR 11](https://github.com/AmirNcode/industrial-supply-store/pull/11)) | **Reviewed and approved.** Released after PR 10 is verified on the live site |
+| Persian content rule: catalog text shown exactly as staff entered it ([PR 10](https://github.com/AmirNcode/industrial-supply-store/pull/10)) | **Live** since 22 December 2026, merge `79042fc` |
+| Every specification on phones ([PR 11](https://github.com/AmirNcode/industrial-supply-store/pull/11)) | **Reviewed and approved for release, 22 December 2026.** Live once this file is on `main` |
 | Phase 2: a permanent address for each product, opening the family table | **Proposed only. Not authorized; do not start** |
 
 Neither pull request has a migration, a new environment variable or a change to
@@ -33,6 +33,10 @@ Left over from these:
 5. **Closing punctuation jumps to the front in Persian tables.** "Behsazan
    Jonoob Co." shows as ".Behsazan Jonoob Co": the table cell on the family page
    has no `<bdi>`, unlike the details panel. Older than PR 10.
+6. **Reading order of an opened phone card.** A screen reader meets the
+   specifications before the ADD button, although the eye meets ADD first.
+   Moving the markup would change the desktop's keyboard order; both need one
+   design decision.
 
 ## Free-tier usage (from the 2026-10-13/14 Supabase egress incident)
 

@@ -366,11 +366,17 @@ phone-only. The summary line is computed per page by `src/lib/cardSummary.ts`
 because "which specs distinguish these rows" cannot be answered one row at a
 time. And the opened card lists the table's own columns above the detail ones
 (`phoneDefs` in `ProductDetails`), because hiding columns without that left
-about 40% of the live catalog's column values unreachable on a phone. It costs
-the largest family 12 KB compressed. `e2e/phone-specifications.spec.ts` holds the
+1,446 of the live catalog's 3,519 table-column values unreachable on a phone
+(41%, one language, 26 visible families, 320 products, December 2026). Counted
+by reading each family's columns and `specs` from the database and looking for
+each value with its heading in the visible text of the opened card, so hidden
+columns and empty values are not in the total. Table and detail values together
+are 7,847 per language. It costs the largest family 12 KB compressed. `e2e/phone-specifications.spec.ts` holds the
 rule: everything a desktop shows, once each, and nothing hidden. The opened
 card reads: picture with price and availability, quantity and ADD,
-specifications, documents, so ordering never waits below a long list.
+specifications, documents, so ordering never waits below a long list. That
+order is CSS `order` over unchanged markup, so a screen reader or keyboard on a
+phone still meets the specifications before the ADD button.
 `ProductCardList` still exists and is still correct for the category list view,
 whose rows span different families.
 
