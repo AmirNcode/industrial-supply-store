@@ -67,10 +67,11 @@ export async function createTaxonomyNodeAction(
     return { kind: "error", message: "no-parent" };
   }
 
-  // The accepted design has one name field. Until a translator supplies the
-  // second locale, a legible duplicate is better than a blank public heading.
+  // The form has one name field, which is the English name. Persian stays empty,
+  // so the store shows the English one, corrections included, until somebody
+  // enters a Persian name. A copy here would go stale the day English changes.
   const nameEn = name;
-  const nameFa = name;
+  const nameFa = "";
 
   if (input.kind === "family") {
     if (parentId === null) return { kind: "error", message: "no-parent" };
@@ -226,13 +227,14 @@ export async function saveTaxonomyWorkbenchAction(
       aboutFa,
     };
 
-    // Both names or neither, and neither blank: the same rule the category
-    // editor's `saveCatalogMediaAction` applies to the same two columns.
+    // Both names or neither. English is required; an empty Persian name is a
+    // choice that shows the English one, and is stored empty. Same rule as the
+    // category editor's `saveCatalogMediaAction`.
     if (submitted.nameEn !== undefined || submitted.nameFa !== undefined) {
       const nameEn = boundedString(submitted.nameEn, 160, { allowEmpty: true });
       const nameFa = boundedString(submitted.nameFa, 160, { allowEmpty: true });
       if (nameEn === null || nameFa === null) return refuse("bad-data");
-      if (!nameEn || !nameFa) return fail("no-name", "name");
+      if (!nameEn) return fail("no-name", "name");
       edit.names = { nameEn, nameFa };
     }
 

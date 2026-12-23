@@ -690,3 +690,36 @@ test("the product table reads a family one page at a time", async () => {
     );
   });
 });
+
+test("bringing an ignored column back keeps the headings staff typed for it", async () => {
+  const slug = `pn-headings-${Date.now()}`;
+  await withFamily(slug, async (familyId) => {
+    await sql`
+      INSERT INTO spec_defs (family_id, key, label_en, label_fa, kind, in_table, in_detail, sort)
+      VALUES (${familyId}, 'finish', 'Surface Finish', 'پرداخت سطح', 'text', true, true, 1)`;
+    const text = "Finish,Coating\n2B,Zinc\n";
+    const review = await processCatalogImport({ familyId, text, stage: "review" });
+    if (review.kind !== "review") throw new Error("expected a review");
+
+    // What the review screen sends when "Finish" goes from ignored back to a
+    // product spec: the header's own words and no Persian, because the screen
+    // has no box for either heading.
+    const spec = { role: "spec", unit: "", specKind: "text", inTable: true, inDetail: true, filterable: false, labelFa: "" } as const;
+    const applied = await applyImport({ familyId, text, stage: "apply", rawPlan: JSON.stringify({
+      ...review.plan,
+      headers: [
+        { ...spec, header: "Finish", key: "finish", labelEn: "Finish" },
+        { ...spec, header: "Coating", key: "coating", labelEn: "Coating" },
+      ],
+      autoNumber: true,
+    }) });
+    assert.equal(applied, "written");
+
+    const headings = await sql<{ key: string; en: string; fa: string }[]>`
+      SELECT key, label_en AS en, label_fa AS fa FROM spec_defs WHERE family_id = ${familyId} ORDER BY key`;
+    assert.deepEqual(headings.map((row) => ({ ...row })), [
+      { key: "coating", en: "Coating", fa: "" },
+      { key: "finish", en: "Surface Finish", fa: "پرداخت سطح" },
+    ]);
+  });
+});

@@ -2,7 +2,6 @@ import type { SpecDefRow } from "@/db/queries";
 import type { SpecBag } from "@/db/schema";
 import { pick, type Locale } from "@/lib/locale";
 import { formatSpecNumber } from "@/lib/money";
-import { specValueLabel } from "@/lib/specValues";
 
 /**
  * What a phone card leads with, when there are no column headings to read.
@@ -71,7 +70,8 @@ export function summaryDefsFor(
  * Concatenating Persian labels with Latin values garbles genuinely: without
  * isolation the bidi algorithm reorders each Latin run against the surrounding
  * RTL text, so "قطر داخلی 3mm" rendered with the number detached from its
- * label. The caller wraps each value in `<bdi>`.
+ * label. The caller wraps each value in `<bdi>`, and each label with its value
+ * in another: an English label on a Persian page needs both.
  */
 export function summaryParts(
   specs: SpecBag,
@@ -95,7 +95,7 @@ export function summaryParts(
       continue;
     }
 
-    const text = specValueLabel(String(raw), locale);
+    const text = String(raw);
     out.push({ label: null, value: text, ltr: /^[\x20-\x7E]*$/.test(text) });
   }
   return out;

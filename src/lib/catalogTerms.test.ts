@@ -1,21 +1,38 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { familyLabel, pick } from "./locale";
+import { persianNameAliases } from "./searchAliases";
 
-test("Persian fallback only fills known catalog terms with no distinct translation", () => {
-  const row = { nameEn: "Air Pressure Regulator", nameFa: "Air Pressure Regulator" };
-  assert.equal(pick(row, "name", "fa"), "رگولاتور فشار هوا");
-  assert.equal(pick(row, "name", "en"), row.nameEn);
-  assert.equal(pick({ ...row, nameFa: "رگلاتور هوا" }, "name", "fa"), "رگلاتور هوا");
-  assert.equal(pick({ ...row, nameFa: "AIR PRESSURE REGULATOR" }, "name", "fa"), "AIR PRESSURE REGULATOR");
-  assert.equal(pick({ labelEn: "Model Number" }, "label", "fa"), "شماره مدل");
-  assert.equal(pick({ labelEn: "SS316" }, "label", "fa"), "SS316");
-  assert.equal(pick({ descEn: "Industrial Pumps" }, "desc", "fa"), "Industrial Pumps");
+test("Persian content is shown exactly as staff entered it", () => {
+  const nameEn = "Air Pressure Regulator";
+  for (const nameFa of ["رگلاتور هوا", "  رگلاتور   هوا ", "رگولاتور Tescom 44-2263", "AIR PRESSURE REGULATOR", nameEn]) {
+    assert.equal(pick({ nameEn, nameFa }, "name", "fa"), nameFa);
+    assert.equal(pick({ nameEn, nameFa }, "name", "en"), nameEn);
+  }
 });
 
-test("a cart or search line names its family as the family's own page does", () => {
-  const line = { familyEn: "Air Pressure Regulator", familyFa: "Air Pressure Regulator" };
-  assert.equal(familyLabel(line, "fa"), "رگولاتور فشار هوا");
-  assert.equal(familyLabel(line, "en"), "Air Pressure Regulator");
-  assert.equal(familyLabel({ ...line, familyFa: "رگلاتور هوا" }, "fa"), "رگلاتور هوا");
+test("an empty Persian field shows the current English, corrections included", () => {
+  for (const labelFa of ["", "   ", undefined, null]) {
+    assert.equal(pick({ labelEn: "Pressue Unit", labelFa }, "label", "fa"), "Pressue Unit");
+    assert.equal(pick({ labelEn: "Pressure Unit", labelFa }, "label", "fa"), "Pressure Unit");
+  }
+  assert.equal(pick({ aboutEn: "", aboutFa: "" }, "about", "fa"), "");
+  assert.equal(pick({ aboutEn: "", aboutFa: "فقط فارسی" }, "about", "en"), "");
+});
+
+test("a word the search knows in Persian is never substituted on a page or an order", () => {
+  for (const [english, alias] of persianNameAliases) {
+    for (const stored of ["", english]) {
+      assert.equal(pick({ nameEn: english, nameFa: stored }, "name", "fa"), english);
+      assert.equal(familyLabel({ familyEn: english, familyFa: stored }, "fa"), english);
+    }
+    assert.notEqual(alias, english);
+  }
+  assert.equal(pick({ labelEn: "Model Number", labelFa: "Model Number" }, "label", "fa"), "Model Number");
+});
+
+test("a cart, search or order line names its family as the family's own page does", () => {
+  const line = { familyEn: "Strainer", familyFa: "فیلتر ویژه" };
+  assert.equal(familyLabel(line, "fa"), "فیلتر ویژه");
+  assert.equal(familyLabel(line, "en"), "Strainer");
 });

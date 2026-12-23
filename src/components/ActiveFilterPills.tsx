@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { SpecDefRow, Filters } from "@/db/queries";
 import { getDict, pick, type Locale } from "@/lib/i18n";
-import { specValueLabel } from "@/lib/specValues";
 import { formatSpecNumber } from "@/lib/money";
 import { toggleHref, clearAllHref, type RawSearchParams } from "@/lib/filters";
 
@@ -40,7 +39,7 @@ export function ActiveFilterPills({
           const label = def
             ? def.kind === "number"
               ? `${formatSpecNumber(Number(value))}${def.unit}`
-              : specValueLabel(value, locale)
+              : value
             : value;
           return (
             <Link

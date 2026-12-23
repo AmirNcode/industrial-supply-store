@@ -71,6 +71,7 @@ export const categories = pgTable(
     path: text("path").notNull(),
     depth: integer("depth").notNull().default(0),
     nameEn: text("name_en").notNull(),
+    /** Empty shows `nameEn` (`pick`, lib/locale.ts). */
     nameFa: text("name_fa").notNull(),
     /** Key into the in-house SVG icon set. */
     icon: text("icon").notNull().default("box"),
@@ -119,6 +120,7 @@ export const productFamilies = pgTable(
       .notNull()
       .references(() => categories.id, { onDelete: "cascade" }),
     nameEn: text("name_en").notNull(),
+    /** Empty shows `nameEn` (`pick`, lib/locale.ts). */
     nameFa: text("name_fa").notNull(),
     /** Short line under the family name on category cards. */
     descEn: text("desc_en").notNull().default(""),
@@ -245,6 +247,7 @@ export const specDefs = pgTable(
       .references(() => productFamilies.id, { onDelete: "cascade" }),
     key: text("key").notNull(),
     labelEn: text("label_en").notNull(),
+    /** Empty shows `labelEn` (`pick`, lib/locale.ts). */
     labelFa: text("label_fa").notNull(),
     /** Rendered after the value, e.g. `"` or `mm`. Empty for unitless. */
     unit: text("unit").notNull().default(""),

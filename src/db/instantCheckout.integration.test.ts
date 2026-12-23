@@ -232,21 +232,32 @@ test("instant cart: one pish-factor order, no number, rate and VAT locked, stock
   }
 });
 
-test("a Persian order names its family as the store does, and keeps a name sales typed", async () => {
+test("a Persian order saves the family name staff entered, or the current English when there is none", async () => {
   assertLocalDatabase();
   const fx = await fixture([{ priceCents: 100, available: 10 }]);
+  const refs: string[] = [];
   const rename = (en: string, fa: string) =>
     sql`UPDATE product_families SET name_en = ${en}, name_fa = ${fa} WHERE slug = ${`${fx.marker}-f`}`;
   const familyOn = async (locale: "en" | "fa") => {
     const { ref } = created(await fx.submit([{ product: 0, qty: 1 }], { locale, shelf: [(await fx.stock(0)).available] }));
+    refs.push(ref);
     const [row] = await sql<{ name: string }[]>`
       SELECT i.family_name AS name FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.ref = ${ref}`;
     return row.name;
   };
   try {
     await rename("Strainer", "Strainer");
-    assert.equal(await familyOn("fa"), "صافی صنعتی");
+    assert.equal(await familyOn("fa"), "Strainer");
     assert.equal(await familyOn("en"), "Strainer");
+    await rename("Strainer", "");
+    assert.equal(await familyOn("fa"), "Strainer");
+    // An English correction reaches the next order; the ones already placed keep theirs.
+    await rename("Y Strainer", "");
+    assert.equal(await familyOn("fa"), "Y Strainer");
+    const saved = await sql<{ name: string }[]>`
+      SELECT i.family_name AS name FROM order_items i JOIN orders o ON o.id = i.order_id
+      WHERE o.ref = ANY(${refs}) ORDER BY i.id`;
+    assert.deepEqual(saved.map((row) => row.name), ["Strainer", "Strainer", "Strainer", "Y Strainer"]);
     await rename("Strainer", "فیلتر ویژه");
     assert.equal(await familyOn("fa"), "فیلتر ویژه");
   } finally {

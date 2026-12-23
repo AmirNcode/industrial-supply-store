@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { Facet, SpecDefRow, Filters } from "@/db/queries";
 import { FacetList, type FacetItem } from "./FacetList";
 import { getDict, pick, type Locale } from "@/lib/i18n";
-import { specValueLabel } from "@/lib/specValues";
 import {
   toggleHref,
   clearAllHref,
@@ -116,7 +115,7 @@ export function FacetSidebar({
             const label = def
               ? def.kind === "number"
                 ? `${formatSpecNumber(Number(value))}${def.unit}`
-                : specValueLabel(value, locale)
+                : value
               : value;
             return (
               <Link
@@ -148,7 +147,7 @@ export function FacetSidebar({
             label:
               def.kind === "number"
                 ? `${formatSpecNumber(Number(v.value))}${def.unit}`
-                : specValueLabel(v.value, locale),
+                : v.value,
             href: toggleHref(base, searchParams, facet.key, v.value),
             count: v.count,
             selected: selected.has(v.value),

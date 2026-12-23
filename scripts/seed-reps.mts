@@ -125,7 +125,7 @@ const printed = await sql.begin(async (tx) => {
   }
 
   const products = await tx<{ id: number; partNumber: string; priceCents: number; familyName: string }[]>`
-    SELECT p.id, p.part_number AS "partNumber", p.price_cents AS "priceCents", f.name_fa AS "familyName"
+    SELECT p.id, p.part_number AS "partNumber", p.price_cents AS "priceCents", COALESCE(NULLIF(btrim(f.name_fa), ''), f.name_en) AS "familyName"
     FROM products p JOIN product_families f ON f.id = p.family_id
     WHERE p.price_cents > 0 ORDER BY p.id LIMIT 40`;
   if (products.length === 0) throw new Error("No priced products — run npm run db:seed first.");
@@ -187,7 +187,7 @@ const printed = await sql.begin(async (tx) => {
     VALUES (${shared.id}, ${sara.id}, 7500, now() - interval '2 seconds'),
            (${shared.id}, ${reza.id}, 2500, now() - interval '1 second')`;
   const [sharedProduct] = await tx<{ id: number; partNumber: string; priceCents: number; familyName: string }[]>`
-    SELECT p.id, p.part_number AS "partNumber", p.price_cents AS "priceCents", f.name_fa AS "familyName"
+    SELECT p.id, p.part_number AS "partNumber", p.price_cents AS "priceCents", COALESCE(NULLIF(btrim(f.name_fa), ''), f.name_en) AS "familyName"
     FROM products p JOIN product_families f ON f.id = p.family_id
     WHERE p.price_cents > 0 ORDER BY p.id LIMIT 1`;
   const sharedQty = 40;

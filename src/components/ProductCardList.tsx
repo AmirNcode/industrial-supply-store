@@ -14,7 +14,6 @@ import {
   isPriceOnRequest,
   type Currency,
 } from "@/lib/money";
-import { specValueLabel } from "@/lib/specValues";
 
 type Item = ProductRow & {
   familyId?: number;
@@ -149,7 +148,7 @@ export function ProductCardList({
         }
         // Material, hardness and colour values name themselves — prefixing
         // "Hardness Durometer 70A" just costs width.
-        const text = specValueLabel(String(raw), locale);
+        const text = String(raw);
         return { label: null, value: text, ltr: /^[\x20-\x7E]*$/.test(text) };
       })
       .filter((x): x is SummaryPart => x !== null);
@@ -159,8 +158,11 @@ export function ProductCardList({
     return parts.map((part, i) => (
       <span key={i}>
         {i > 0 && <span className="text-[var(--color-ink-faint)]"> · </span>}
-        {part.label && <span>{part.label} </span>}
-        <bdi className={part.ltr ? "tech" : undefined}>{part.value}</bdi>
+        {/* Isolated as a pair too, for a label shown in English on a Persian page. */}
+        <bdi>
+          {part.label && <span>{part.label} </span>}
+          <bdi className={part.ltr ? "tech" : undefined}>{part.value}</bdi>
+        </bdi>
       </span>
     ));
   }

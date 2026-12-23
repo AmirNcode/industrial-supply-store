@@ -401,9 +401,10 @@ export function analyzeCsv(
         header: name,
         key,
         labelEn: label,
-        // No machine translation: a wrong Persian label for a valve term is
-        // worse than an English one, and the edit page is where these get set.
-        labelFa: label,
+        // Left empty, which shows the English heading. No machine translation: a
+        // wrong Persian label for a valve term is worse than an English one,
+        // and the edit page is where these get set.
+        labelFa: "",
         unit: "",
         specKind: inferKind(values),
         // New columns land in the expanded row and nowhere else. A file with
@@ -494,7 +495,7 @@ export function parsePlanJson(raw: unknown): ImportPlan | null {
         // Trimmed here rather than trusted: a label of spaces would render as
         // a blank column heading with no way to tell which column it is.
         labelEn: o.labelEn.trim() || o.key,
-        labelFa: o.labelFa.trim() || o.labelEn.trim() || o.key,
+        labelFa: o.labelFa.trim(),
         unit: o.unit.trim(),
         specKind: o.specKind,
         inTable: o.inTable,

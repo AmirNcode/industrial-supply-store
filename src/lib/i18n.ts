@@ -526,7 +526,6 @@ const en = {
   taxonomyNewCategory: "New category",
   taxonomyNewSubcategory: "New subcategory",
   taxonomyNewFamily: "New product family",
-  taxonomyName: "Name",
   taxonomyCreate: "Create",
   taxonomyUnder: "under {parent}",
   taxonomyTopLevel: "top level",
@@ -586,6 +585,7 @@ const en = {
   catalogEditFamilies: "Product families",
   catalogEditNameEn: "Name (English)",
   catalogEditNameFa: "Name (Persian)",
+  catalogEditNameFaHint: "Leave empty to show the English name.",
   catalogEditImageUrl: "Image URL",
   catalogEditImageFile: "Upload image",
   catalogEditImageHelp:
@@ -608,7 +608,7 @@ const en = {
   catalogEditSaved: "Saved.",
   catalogEditNothingSaved:
     "Nothing was saved. Fix the cards marked below and press Save again.",
-  catalogEditNoName: "Enter both the English and Persian names.",
+  catalogEditNoName: "Enter the English name.",
   catalogEditBadUrl: "Enter a complete HTTP or HTTPS image URL.",
   catalogEditBadFileType: "Choose a JPG, PNG, or WebP image. SVG is not accepted.",
   catalogEditTooLarge: "That image is larger than 4 MB.",
@@ -623,7 +623,7 @@ const en = {
   editColumns: "Columns",
   columnsTitle: "Columns for {family}",
   columnsIntro:
-    "What each column is called, where it appears, and how it sorts. Changing these never touches product data.",
+    "What each column is called, where it appears, and how it sorts. An empty Persian label shows the English one. Changing these never touches product data.",
   columnsHeadingEn: "English label",
   columnsHeadingFa: "Persian label",
   columnsUnit: "Unit",
@@ -1530,7 +1530,6 @@ const fa: typeof en = {
   taxonomyNewCategory: "دسته‌بندی جدید",
   taxonomyNewSubcategory: "زیردسته جدید",
   taxonomyNewFamily: "خانواده کالای جدید",
-  taxonomyName: "نام",
   taxonomyCreate: "ایجاد",
   taxonomyUnder: "زیر {parent}",
   taxonomyTopLevel: "سطح اصلی",
@@ -1590,6 +1589,7 @@ const fa: typeof en = {
   catalogEditFamilies: "خانواده‌های کالا",
   catalogEditNameEn: "نام (انگلیسی)",
   catalogEditNameFa: "نام (فارسی)",
+  catalogEditNameFaHint: "اگر خالی بماند، نام انگلیسی نمایش داده می‌شود.",
   catalogEditImageUrl: "آدرس تصویر",
   catalogEditImageFile: "بارگذاری تصویر",
   catalogEditImageHelp:
@@ -1612,7 +1612,7 @@ const fa: typeof en = {
   catalogEditSaved: "ذخیره شد.",
   catalogEditNothingSaved:
     "چیزی ذخیره نشد. کارت‌های مشخص‌شده در زیر را اصلاح کنید و دوباره ذخیره را بزنید.",
-  catalogEditNoName: "نام انگلیسی و فارسی را وارد کنید.",
+  catalogEditNoName: "نام انگلیسی را وارد کنید.",
   catalogEditBadUrl: "یک آدرس کامل HTTP یا HTTPS برای تصویر وارد کنید.",
   catalogEditBadFileType: "یک تصویر JPG، PNG یا WebP انتخاب کنید. SVG پذیرفته نمی‌شود.",
   catalogEditTooLarge: "حجم تصویر بیش از ۴ مگابایت است.",
@@ -1626,7 +1626,7 @@ const fa: typeof en = {
   editColumns: "ستون‌ها",
   columnsTitle: "ستون‌های {family}",
   columnsIntro:
-    "نام هر ستون، محل نمایش و ترتیب آن. تغییر این موارد هرگز داده کالاها را تغییر نمی‌دهد.",
+    "نام هر ستون، محل نمایش و ترتیب آن. اگر عنوان فارسی خالی بماند، عنوان انگلیسی نمایش داده می‌شود. تغییر این موارد هرگز داده کالاها را تغییر نمی‌دهد.",
   columnsHeadingEn: "عنوان انگلیسی",
   columnsHeadingFa: "عنوان فارسی",
   columnsUnit: "واحد",

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
-import { getDict, type Locale } from "@/lib/i18n";
+import { getDict, pick, type Locale } from "@/lib/i18n";
 import { formatInt } from "@/lib/money";
 import type { FamilySpecDef } from "@/db/importQueries";
 import { createProductAction, type CreateProductState } from "./actions";
@@ -121,7 +121,7 @@ export function NewProductForm({
               {defs.map((def) => (
                 <label key={def.key} className="grid gap-0.5 text-[12px]">
                   <span className="font-bold">
-                    {locale === "fa" ? def.labelFa : def.labelEn}
+                    {pick(def, "label", locale)}
                     {def.unit && (
                       <span className="tech font-normal text-[var(--color-ink-muted)]">
                         {" "}
@@ -343,7 +343,7 @@ function MobileNewProduct({
                   <div key={def.key} className="mtx-field">
                     <div className="mtx-field-label">
                       <label htmlFor={`new-spec-${def.key}`}>
-                        {locale === "fa" ? def.labelFa || def.labelEn : def.labelEn}
+                        {pick(def, "label", locale)}
                       </label>
                       {def.unit && <span className="mtx-field-unit">({def.unit})</span>}
                     </div>

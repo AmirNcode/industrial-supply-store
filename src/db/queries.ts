@@ -5,7 +5,7 @@ import type { PendingQuery, Row } from "postgres";
 import { sql } from "./index";
 import type { SpecBag, PriceTier, ProductDocument } from "./schema";
 import type { SoldBy } from "@/lib/soldBy";
-import { persianNames } from "@/lib/locale";
+import { persianNameAliases } from "@/lib/searchAliases";
 import { STORED_FOLD, foldSearch, persianTsQuery } from "@/lib/searchText";
 
 export type CategoryRow = {
@@ -472,14 +472,14 @@ export async function getFacets(
 // ---------------------------------------------------------------------------
 
 /**
- * The Persian name a page shows for a row, as `pick` in lib/locale.ts decides
- * it: a name imported in English only is shown in Persian, and matching the
- * stored column alone would find nothing for the very words on the page.
+ * The Persian text a search is compared with. A name left empty or in English
+ * is also found by its alias (lib/searchAliases.ts); one sales typed is matched
+ * as typed. Only the ranking reads this: every row returns its stored names.
  */
-const PERSIAN_NAMES = JSON.stringify(Object.fromEntries(persianNames));
-const shownNameFa = (row: "c" | "f") => sql`
+const NAME_ALIASES = JSON.stringify(Object.fromEntries(persianNameAliases));
+const searchedNameFa = (row: "c" | "f") => sql`
   CASE WHEN btrim(${sql(row)}.name_fa) IN ('', btrim(${sql(row)}.name_en))
-    THEN COALESCE(${PERSIAN_NAMES}::text::jsonb ->> lower(btrim(${sql(row)}.name_en)), ${sql(row)}.name_fa)
+    THEN COALESCE(${NAME_ALIASES}::text::jsonb ->> lower(btrim(${sql(row)}.name_en)), ${sql(row)}.name_fa)
     ELSE ${sql(row)}.name_fa
   END
 `;
@@ -502,7 +502,7 @@ export async function suggest(q: string, limit = 8): Promise<Suggestion[]> {
         SELECT ${CATEGORY_COLS},
                greatest(
                  catalog_search_rank(${term}, c.name_en),
-                 catalog_search_rank(${term}, ${foldedFa(shownNameFa("c"))})
+                 catalog_search_rank(${term}, ${foldedFa(searchedNameFa("c"))})
                ) AS relevance
         FROM categories c
         WHERE ${CATEGORY_VISIBLE}
@@ -519,7 +519,7 @@ export async function suggest(q: string, limit = 8): Promise<Suggestion[]> {
                f.product_count AS count,
                greatest(
                  catalog_search_rank(${term}, f.name_en),
-                 catalog_search_rank(${term}, ${foldedFa(shownNameFa("f"))})
+                 catalog_search_rank(${term}, ${foldedFa(searchedNameFa("f"))})
                ) AS relevance
         FROM product_families f
         JOIN categories c ON c.id = f.category_id
@@ -583,7 +583,7 @@ export async function search(q: string): Promise<SearchResults> {
         SELECT ${FAMILY_COLS}, c.path AS "categoryPath",
                greatest(
                  catalog_search_rank(${term}, f.name_en),
-                 catalog_search_rank(${term}, ${foldedFa(shownNameFa("f"))}),
+                 catalog_search_rank(${term}, ${foldedFa(searchedNameFa("f"))}),
                  catalog_search_rank(${term}, f.desc_en) * 0.8,
                  catalog_search_rank(${term}, ${foldedFa(sql`f.desc_fa`)}) * 0.8
                ) AS relevance
@@ -605,7 +605,7 @@ export async function search(q: string): Promise<SearchResults> {
         SELECT ${CATEGORY_COLS},
                greatest(
                  catalog_search_rank(${term}, c.name_en),
-                 catalog_search_rank(${term}, ${foldedFa(shownNameFa("c"))})
+                 catalog_search_rank(${term}, ${foldedFa(searchedNameFa("c"))})
                ) AS relevance
         FROM categories c
         WHERE ${CATEGORY_VISIBLE}
@@ -624,7 +624,7 @@ export async function search(q: string): Promise<SearchResults> {
           SELECT f.id,
                  greatest(
                    catalog_search_rank(${term}, f.name_en),
-                   catalog_search_rank(${term}, ${foldedFa(shownNameFa("f"))}),
+                   catalog_search_rank(${term}, ${foldedFa(searchedNameFa("f"))}),
                    catalog_search_rank(${term}, f.desc_en) * 0.8,
                    catalog_search_rank(${term}, ${foldedFa(sql`f.desc_fa`)}) * 0.8
                  ) AS relevance

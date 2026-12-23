@@ -96,7 +96,7 @@ export function resolveNewColumns(
     columns.push({
       key,
       labelEn,
-      labelFa: row.labelFa.trim() || labelEn,
+      labelFa: row.labelFa.trim(),
       unit: row.unit.trim(),
       kind: row.kind,
       inTable: row.inTable,
