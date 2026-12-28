@@ -45,3 +45,6 @@ local-tools/
 # working copies; nothing in the app reads them.
 google-indexing/
 public/catalog-preview/
+
+# Local agent checkpoints, task records and review evidence.
+/.handoff/

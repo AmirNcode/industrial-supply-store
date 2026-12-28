@@ -35,7 +35,7 @@ when something will not connect.
 
 | | |
 |---|---|
-| [`CLAUDE.md`](CLAUDE.md) | How to work in this repository and how to report back. Coding agents start here. |
+| [`AGENTS.md`](AGENTS.md) | How to work in this repository and how to report back. Coding agents start here. |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Routes, the three auth systems, the invariants that bite, where things live. |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Vercel, the two Supabase projects, environment variables, migration order, and the traps that have already caused incidents. |
 | [`docs/LOCAL-DEV.md`](docs/LOCAL-DEV.md) | Running it on a Mac, step by step. |
