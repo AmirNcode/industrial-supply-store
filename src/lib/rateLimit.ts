@@ -51,6 +51,11 @@ export const RATE_LIMITS = {
   // Both were free to request in a loop (review M-4).
   search: { limit: 60, windowSeconds: 60 },
   catalogViewAll: { limit: 20, windowSeconds: 10 * 60 },
+  // Filtered family pages per address (lib/filteredViewLimit.ts). The day is
+  // what protects the database allowance: at roughly 27 KB a page, 300 is about
+  // 8 MB of the 150 MB a day the free plan leaves. The hour ends a burst early.
+  filteredViewHourly: { limit: 100, windowSeconds: 60 * 60 },
+  filteredViewDaily: { limit: 300, windowSeconds: 24 * 60 * 60 },
   guestTracking: { limit: 30, windowSeconds: 10 * 60 },
   importPrepare: { limit: 10, windowSeconds: 60 * 60 },
   importProcess: { limit: 30, windowSeconds: 60 * 60 },

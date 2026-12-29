@@ -62,6 +62,14 @@ Vercel traffic ~300–1,100/day.
 Monitoring: `node local-tools/usage-check/check.mjs` (local only, runs every
 6 hours via launchd; history in `local-tools/usage-check/logs/`).
 
+Per-visitor limit (December 2026, `src/lib/filteredViewLimit.ts`): one address
+may open 100 filtered family views an hour and 300 a day, then gets a short
+notice; bare pages and `?pn=` links are never counted. It stops floods from a
+few addresses, which every large wave so far has been. It does not stop a
+crawler spread thinly over many, and refused requests still count toward
+Vercel's 1M a month. After launch, check whether offices or mobile carriers
+that share one address reach it, and raise `filteredView*` in `rateLimit.ts`.
+
 1. **If family pages are still built thousands of times a day,** cache them.
    Not done yet on purpose: on Vercel a data cache or ISR lands in ISR/runtime
    cache units, which Hobby cannot show, so the overage could move somewhere

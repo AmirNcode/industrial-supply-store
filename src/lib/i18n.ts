@@ -78,6 +78,12 @@ const en = {
   showingProducts: "Showing {shown} of {total} products",
   showingAllProducts: "Showing all {total} products",
   searchRateLimited: "Too many searches from your connection — wait a minute and try again.",
+  filtersPaused: "Filters are paused for your connection",
+  filtersPausedHour:
+    "Many filtered lists were opened from your internet connection in a short time. Filters will work again within an hour. You can still see and order every product.",
+  filtersPausedDay:
+    "Many filtered lists were opened from your internet connection today. Filters will work again within 24 hours. You can still see and order every product.",
+  filtersPausedShowAll: "Show the product list without filters",
   loadMoreProducts: "Load {count} more",
   viewAllProducts: "View all for Find / Print",
   showFirstProducts: "Show first {count}",
@@ -1095,6 +1101,12 @@ const fa: typeof en = {
   showingProducts: "نمایش {shown} از {total} کالا",
   showingAllProducts: "نمایش همه {total} کالا",
   searchRateLimited: "تعداد جست‌وجوهای شما زیاد بوده است — یک دقیقه صبر کنید و دوباره امتحان کنید.",
+  filtersPaused: "فیلترها برای اتصال شما موقتاً غیرفعال است",
+  filtersPausedHour:
+    "در مدت کوتاهی فهرست‌های فیلترشدهٔ زیادی از اتصال اینترنت شما باز شده است. فیلترها حداکثر تا یک ساعت دیگر دوباره فعال می‌شوند. همچنان می‌توانید همهٔ کالاها را ببینید و سفارش دهید.",
+  filtersPausedDay:
+    "امروز فهرست‌های فیلترشدهٔ زیادی از اتصال اینترنت شما باز شده است. فیلترها حداکثر تا ۲۴ ساعت دیگر دوباره فعال می‌شوند. همچنان می‌توانید همهٔ کالاها را ببینید و سفارش دهید.",
+  filtersPausedShowAll: "نمایش فهرست کالاها بدون فیلتر",
   loadMoreProducts: "نمایش {count} مورد دیگر",
   viewAllProducts: "نمایش همه برای جست‌وجو / چاپ",
   showFirstProducts: "نمایش {count} مورد نخست",

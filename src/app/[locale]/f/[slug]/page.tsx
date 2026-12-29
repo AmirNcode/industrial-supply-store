@@ -53,6 +53,7 @@ import {
   parseFamilyWindow,
   type FamilyWindow,
 } from "@/lib/familyWindow";
+import { filteredViewAllowance, isCountedFamilyView } from "@/lib/filteredViewLimit";
 import { RATE_LIMITS, consumeRateLimit } from "@/lib/rateLimit";
 import { boundedString } from "@/lib/requestLimits";
 import { displayPackQty, type SoldBy } from "@/lib/soldBy";
@@ -60,11 +61,16 @@ import { displayPackQty, type SoldBy } from "@/lib/soldBy";
 /** The family's own name and line in search results, not the site's (lib/pageMeta.ts). */
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; slug: string }>;
+  searchParams: Promise<RawSearchParams>;
 }): Promise<Metadata> {
   const { locale, slug } = await params;
   if (!isLocale(locale)) return {};
+  if (isCountedFamilyView(await searchParams) && !(await filteredViewAllowance()).allowed) {
+    return { title: getDict(locale).filtersPaused, robots: { index: false } };
+  }
   const family = await getFamilyBySlug(slug);
   if (!family) return {};
   const t = getDict(locale);
@@ -102,6 +108,11 @@ export default async function FamilyPage({
   const t = getDict(l);
 
   const sp = await searchParams;
+  // Before the first catalog read, so a refused view costs almost nothing.
+  if (isCountedFamilyView(sp)) {
+    const { allowed, retryAfter } = await filteredViewAllowance();
+    if (!allowed) return <FiltersPaused locale={l} base={`/${l}/f/${slug}`} retryAfter={retryAfter} />;
+  }
   const family = await getFamilyBySlug(slug);
   if (!family) {
     // A published family always wins, including older self-hosted catalogs.
@@ -397,6 +408,36 @@ export default async function FamilyPage({
         />
       </main>
     </div>
+  );
+}
+
+/**
+ * What an address over its allowance of filtered views sees. A page cannot
+ * answer 429, so this is an ordinary 200 kept out of search results; robots.txt
+ * already bars crawlers from every address that can reach it.
+ */
+function FiltersPaused({
+  locale,
+  base,
+  retryAfter,
+}: {
+  locale: Locale;
+  base: string;
+  retryAfter: number;
+}) {
+  const t = getDict(locale);
+  return (
+    <main className="max-w-[76ch] px-3 py-6">
+      <h1 className="text-[22px] font-bold text-[var(--color-navy-deep)]">{t.filtersPaused}</h1>
+      <p className="mt-1.5 text-[13px]">
+        {retryAfter > 60 * 60 ? t.filtersPausedDay : t.filtersPausedHour}
+      </p>
+      <p className="mt-3 text-[13px]">
+        <Link href={base} prefetch={false} className="tap inline-flex items-center">
+          {t.filtersPausedShowAll}
+        </Link>
+      </p>
+    </main>
   );
 }
 
