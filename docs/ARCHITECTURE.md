@@ -9,7 +9,7 @@ states its own reason, so the review does not need reading; it left git on
 2026-10-03 and is recoverable with
 `git log --diff-filter=D -- docs/review/CODE-REVIEW.md`.
 
-**Agents: read [`../CLAUDE.md`](../CLAUDE.md) first.** It sets how to work in
+**Agents: read [`../AGENTS.md`](../AGENTS.md) first.** It sets how to work in
 this repository and — the part most often got wrong — how to report back.
 
 ## Stack

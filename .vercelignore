@@ -46,3 +46,5 @@ local-tools/
 google-indexing/
 public/catalog-preview/
 .claude/
+.agents/
+.handoff/
