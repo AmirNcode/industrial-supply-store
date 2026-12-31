@@ -8,6 +8,7 @@ import type { HomeSelection } from "@/lib/homeTiles";
 import {
   createCategory,
   createFamily,
+  createFamilyForCategory,
   getAdminTaxonomyNodes,
   saveAdminTaxonomyChanges,
   updateCatalogCategory,
@@ -483,6 +484,43 @@ test("a Persian name can be created empty, cleared and kept through unrelated sa
     assert.equal(await updateCatalogFamily({ id: family.id, nameEn: "Gate Valve", nameFa: "", ...rest }), true);
     assert.equal(await updateCatalogCategory({ id: root.id, nameEn: name, nameFa: "", ...rest }), true);
     assert.deepEqual(await stored(), { family: { nameEn: "Gate Valve", nameFa: "" }, category: "" });
+  } finally {
+    await sql`DELETE FROM categories WHERE id = ${root.id}`;
+  }
+});
+
+test("a subcategory's own table takes its stored names, once, and only where families may go", async () => {
+  assertLocalDatabase();
+  const suffix = randomUUID().slice(0, 8);
+  const root = await createCategory(null, `Start Test ${suffix}`, "");
+  assert.ok(root.ok);
+  try {
+    assert.deepEqual(await createFamilyForCategory(root.id), { ok: false, reason: "no-category" });
+    const named = await createCategory(root.id, `Gas ${suffix}`, `گاز ${suffix}`);
+    const english = await createCategory(root.id, `Liquid ${suffix}`, "");
+    assert.ok(named.ok && english.ok);
+
+    for (const [category, nameEn, nameFa] of [
+      [named.id, `Gas ${suffix}`, `گاز ${suffix}`],
+      // Empty Persian means "show the English one"; a copy would go stale.
+      [english.id, `Liquid ${suffix}`, ""],
+    ] as const) {
+      assert.ok((await createFamilyForCategory(category)).ok);
+      assert.deepEqual(await createFamilyForCategory(category), { ok: false, reason: "has-families" });
+      const rows = await sql<{ nameEn: string; nameFa: string }[]>`
+        SELECT name_en AS "nameEn", name_fa AS "nameFa" FROM product_families WHERE category_id = ${category}`;
+      assert.deepEqual(rows.map((row) => ({ ...row })), [{ nameEn, nameFa }]);
+    }
+
+    const branch = await createCategory(root.id, `Filters ${suffix}`, "");
+    assert.ok(branch.ok);
+    const leaf = await createCategory(branch.id, `Water ${suffix}`, "");
+    assert.ok(leaf.ok);
+    assert.ok((await createFamily(leaf.id, `Strainers ${suffix}`, "")).ok);
+    assert.deepEqual(await createFamilyForCategory(leaf.id), { ok: false, reason: "has-families" });
+    assert.deepEqual(await createFamilyForCategory(branch.id), { ok: false, reason: "has-subcategories" });
+    assert.deepEqual(await createFamilyForCategory(root.id), { ok: false, reason: "no-category" });
+    assert.deepEqual(await createFamilyForCategory(2147483647), { ok: false, reason: "no-category" });
   } finally {
     await sql`DELETE FROM categories WHERE id = ${root.id}`;
   }

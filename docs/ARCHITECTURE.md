@@ -404,6 +404,16 @@ category runs are keyed by `parent_id`, family runs by `category_id`, and the
 workbench's page-level Save exact-membership checks every changed run before the
 first write.
 
+**A subcategory with one family opens its table.** On a category page the
+subcategory's tile links straight to `/f/…` when exactly one visible family
+with products is in it (`categoryTileHref`, `lib/categoryShortcut.ts`), and
+back to the subcategory page once there are two. Only that link changes: the
+subcategory page keeps its description, its place in search results and the
+family page's breadcrumb, so do not turn it into a redirect. In admin, "Add
+products" on an empty subcategory creates that one family with the
+subcategory's own names (`createFamilyForCategory`) and opens it. The two are
+separate rows afterwards: renaming one does not rename the other.
+
 **A click inside a `<summary>` cannot submit a form.** The admin group headers
 cancel the click's default action so pressing a control does not also collapse
 the group, and a cancelled click never runs a submit button's activation

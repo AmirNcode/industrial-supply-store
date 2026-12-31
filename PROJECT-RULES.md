@@ -140,6 +140,7 @@ nothing important; padding it hides the times there is.
 - **Metadata routes (`sitemap.ts` etc.) prerender at build and hit the build's capped DB session pool** (`EMAXCONNSESSION` failed a deploy); serve database-backed files from a route handler with `s-maxage`.
 - **Catalog content is shown exactly as staff entered it** (`pick`, `lib/locale.ts`): Persian if typed, else the current English, never a dictionary translation — on pages, in titles or in saved orders. An empty or identical Persian field is a decision, not a gap: never fill, copy or clear it. Persian search words go in `lib/searchAliases.ts` and are never displayed.
 - **Home page families are `app_settings` rows `home-tiles:<top category id>`** (`lib/homeTiles.ts`); a pin never publishes a hidden family. A renamed family address needs an entry in `retiredFamilySlugs` in the same release.
+- **A subcategory with exactly one visible family links straight to its table** (`lib/categoryShortcut.ts`); only the tile's link changes. Never redirect the `/c/` page: staff descriptions, search results and the family breadcrumb use it.
 - **Persian search spelling (half-space, ي/ك, digits) is folded in `lib/searchText.ts` as the query runs**, never in `catalog_search_words` (`extensions.sql`): the live product index is built from that function and would go silently stale.
 - **Browser tests share one database across workers**: bring your own rows and clean up in a fixture (`e2e/home-families.spec.ts`), never edit rows you found.
 - **Keep this file current.** When you discover a non-obvious convention,
