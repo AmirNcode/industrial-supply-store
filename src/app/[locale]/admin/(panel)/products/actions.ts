@@ -12,6 +12,8 @@ import { isSoldBy } from "@/lib/soldBy";
 import {
   createCategory,
   createFamily,
+  createFamilyForCategory,
+  type CreateFamilyResult,
   deleteCategory,
   deleteFamily,
   saveAdminTaxonomyChanges,
@@ -44,6 +46,45 @@ export type TaxonomyCreateResult =
         | "duplicate-name";
     };
 
+/** What both ways of creating a family report and refresh. */
+function familyCreated(
+  result: CreateFamilyResult,
+  categoryId: number,
+  locale: Locale,
+): TaxonomyCreateResult {
+  if (!result.ok) {
+    return {
+      kind: "error",
+      message: result.reason === "no-category" ? "no-parent" : result.reason,
+    };
+  }
+  revalidatePath(`/${locale}/admin/products`);
+  revalidatePath("/[locale]/c/[...slug]", "page");
+  return {
+    kind: "created",
+    createdKey: familyNodeKey(result.id),
+    // The handoff keeps the owning category in the work pane so the new row
+    // and its import affordance are visible in context.
+    selectionKey: categoryNodeKey(categoryId),
+  };
+}
+
+/** "Add products" on an empty subcategory: its table, named after it. */
+export async function startProductsAction(
+  categoryId: number,
+  locale: Locale,
+): Promise<TaxonomyCreateResult> {
+  await assertAdminWrite();
+  if (!Number.isInteger(categoryId) || categoryId <= 0) {
+    return { kind: "error", message: "no-parent" };
+  }
+  return familyCreated(
+    await createFamilyForCategory(categoryId),
+    categoryId,
+    isLocale(locale) ? locale : "en",
+  );
+}
+
 /** Create one taxonomy node immediately; the sticky Save never claims to undo it. */
 export async function createTaxonomyNodeAction(
   input: TaxonomyCreateInput,
@@ -75,22 +116,7 @@ export async function createTaxonomyNodeAction(
 
   if (input.kind === "family") {
     if (parentId === null) return { kind: "error", message: "no-parent" };
-    const result = await createFamily(parentId, nameEn, nameFa);
-    if (!result.ok) {
-      return {
-        kind: "error",
-        message: result.reason === "no-category" ? "no-parent" : result.reason,
-      };
-    }
-    revalidatePath(`/${locale}/admin/products`);
-    revalidatePath("/[locale]/c/[...slug]", "page");
-    return {
-      kind: "created",
-      createdKey: familyNodeKey(result.id),
-      // The handoff keeps the owning category in the work pane so the new row
-      // and its import affordance are visible in context.
-      selectionKey: categoryNodeKey(parentId),
-    };
+    return familyCreated(await createFamily(parentId, nameEn, nameFa), parentId, locale);
   }
 
   const result = await createCategory(parentId, nameEn, nameFa);

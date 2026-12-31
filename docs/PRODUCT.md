@@ -17,7 +17,8 @@ Staff handle quotes and confirm bank transfers. Sources are [README](../README.m
 ## Key journeys
 
 1. **Find a part.** The home page shows each top category with its first five families, pinned ones first
-   (`src/lib/homeTiles.ts`). Category pages (`/c/`) lead to family tables (`/f/`). Search and specification
+   (`src/lib/homeTiles.ts`). Category pages (`/c/`) lead to family tables (`/f/`). A subcategory with one family
+   opens its table directly. Search and specification
    filters narrow the results.
    Keep part selection inside the family table. Dedicated product addresses are still a proposal.
 2. **Quick order.** A buyer pastes one part number per line with a comma and the quantity, then adds all

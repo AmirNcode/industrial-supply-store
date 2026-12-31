@@ -3,6 +3,7 @@
 import type { AdminTaxonomyNode } from "@/lib/adminTaxonomy";
 import { getDict, type Locale } from "@/lib/i18n";
 import { formatInt } from "@/lib/money";
+import { AddProductsButton } from "../AddProductsButton";
 import { nodeName } from "../taxonomyText";
 import { backTarget, type MobileShared } from "./MobileWorkbench";
 import {
@@ -56,8 +57,26 @@ export function MobileBrowse(props: MobileShared & { node: AdminTaxonomyNode | n
           {node ? (
             <>
               <h2>{t.mobileEmptyTitle.replace("{name}", name)}</h2>
+              {node.depth > 0 && (
+                <>
+                  <AddProductsButton
+                    key={node.key}
+                    category={node}
+                    locale={locale}
+                    demo={demo}
+                    className="mtx-button mtx-primary"
+                    errorClassName="mtx-field-error"
+                  />
+                  <p>{t.taxonomyStartProductsHint}</p>
+                </>
+              )}
               <p>{t.mobileEmptyBody}</p>
-              <button type="button" className="mtx-button mtx-primary" disabled={demo} onClick={addFamily}>
+              <button
+                type="button"
+                className={`mtx-button ${node.depth > 0 ? "mtx-ghost" : "mtx-primary"}`}
+                disabled={demo}
+                onClick={addFamily}
+              >
                 + {t.taxonomyProductFamily}
               </button>
               <button type="button" className="mtx-button mtx-ghost" disabled={demo} onClick={addCategory}>

@@ -658,6 +658,21 @@ export async function createFamily(
   });
 }
 
+/**
+ * A subcategory's product table, named after it: the family staff would
+ * otherwise have to create by hand before adding a single product.
+ *
+ * Both names are the ones staff typed for the subcategory. An empty Persian
+ * name stays empty, so the table shows the English one like its subcategory.
+ */
+export async function createFamilyForCategory(categoryId: number): Promise<CreateFamilyResult> {
+  const [category] = await sql<{ nameEn: string; nameFa: string }[]>`
+    SELECT name_en AS "nameEn", name_fa AS "nameFa" FROM categories WHERE id = ${categoryId}
+  `;
+  if (!category) return { ok: false, reason: "no-category" };
+  return createFamily(categoryId, category.nameEn, category.nameFa);
+}
+
 /** Package or unit, for one family. False when the family no longer exists. */
 export async function setFamilySoldBy(familyId: number, soldBy: SoldBy): Promise<boolean> {
   const result = await sql`UPDATE product_families SET sold_by = ${soldBy} WHERE id = ${familyId}`;

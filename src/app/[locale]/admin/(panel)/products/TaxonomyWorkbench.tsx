@@ -25,6 +25,7 @@ import {
   type TaxonomySaveResponse,
   type TaxonomySaveResult,
 } from "./actions";
+import { AddProductsButton } from "./AddProductsButton";
 import { DeleteControl } from "./DeleteControl";
 import { SoldByControl } from "./SoldByControl";
 import { FamilyImportControl } from "./FamilyImportControl";
@@ -1278,15 +1279,23 @@ function FamiliesPane({
       {families.length === 0 ? (
         <div className="taxonomy-family-empty">
           <strong>{t.taxonomyNoFamiliesYet}</strong>
+          {category.depth > 0 && (
+            <AddProductsButton
+              key={category.key}
+              category={category}
+              locale={locale}
+              demo={demo}
+              className="taxonomy-primary-button"
+              errorClassName="taxonomy-form-error"
+            />
+          )}
           <button type="button" className="taxonomy-add-root" disabled={demo} onClick={onAdd}>
             + {t.taxonomyProductFamily}
           </button>
           <span className="tech">
             {category.depth === 0
               ? t.taxonomyEmptyTopHint.replace("{name}", nodeName(category, locale))
-              : t.taxonomyEmptyDepthHint
-                  .replace("{depth}", formatInt(category.depth + 1, locale))
-                  .replace("{name}", nodeName(category, locale))}
+              : t.taxonomyStartProductsHint}
           </span>
         </div>
       ) : (

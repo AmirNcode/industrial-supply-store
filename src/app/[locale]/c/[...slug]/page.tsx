@@ -12,6 +12,7 @@ import { CategorySidebar } from "@/components/CategorySidebar";
 import { CatalogImage } from "@/components/CatalogImage";
 import { isLocale, getDict, pick, type Locale } from "@/lib/i18n";
 import { categorySpine } from "@/lib/categoryColor";
+import { categoryTileHref } from "@/lib/categoryShortcut";
 import { formatInt } from "@/lib/money";
 import { pageAlternates } from "@/lib/siteDomains";
 import { clampDescription, fillMeta } from "@/lib/pageMeta";
@@ -129,7 +130,7 @@ export default async function CategoryPage({
             {children.map((c) => (
               <li key={c.id}>
                 <Link
-                  href={`/${l}/c/${c.path}`}
+                  href={categoryTileHref(l, c, families)}
                   prefetch={false}
                   className="group block text-center hover:no-underline"
                 >
