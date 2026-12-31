@@ -63,7 +63,7 @@ export function MobileBrowse(props: MobileShared & { node: AdminTaxonomyNode | n
                     key={node.key}
                     category={node}
                     locale={locale}
-                    demo={demo}
+                    disabled={demo}
                     className="mtx-button mtx-primary"
                     errorClassName="mtx-field-error"
                   />

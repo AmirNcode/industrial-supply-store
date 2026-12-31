@@ -968,6 +968,7 @@ export function TaxonomyWorkbench({
               families={selectedFamilies}
               locale={locale}
               demo={demo}
+              draftOpen={editing !== null || adding !== null}
               arrange={arrange}
               openDetails={openFamilyDetails}
               effectiveContent={effectiveContent}
@@ -1239,6 +1240,7 @@ function FamiliesPane({
   families,
   locale,
   demo,
+  draftOpen,
   arrange,
   openDetails,
   effectiveContent,
@@ -1254,6 +1256,7 @@ function FamiliesPane({
   families: AdminTaxonomyNode[];
   locale: Locale;
   demo: boolean;
+  draftOpen: boolean;
   arrange: boolean;
   openDetails: Set<TaxonomyNodeKey>;
   effectiveContent: (node: AdminTaxonomyNode) => ContentEdit;
@@ -1284,7 +1287,7 @@ function FamiliesPane({
               key={category.key}
               category={category}
               locale={locale}
-              demo={demo}
+              disabled={demo || draftOpen}
               className="taxonomy-primary-button"
               errorClassName="taxonomy-form-error"
             />
@@ -1292,7 +1295,7 @@ function FamiliesPane({
           <button type="button" className="taxonomy-add-root" disabled={demo} onClick={onAdd}>
             + {t.taxonomyProductFamily}
           </button>
-          <span className="tech">
+          <span className={category.depth === 0 ? "tech" : undefined}>
             {category.depth === 0
               ? t.taxonomyEmptyTopHint.replace("{name}", nodeName(category, locale))
               : t.taxonomyStartProductsHint}

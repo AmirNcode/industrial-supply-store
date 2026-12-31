@@ -13,7 +13,7 @@ import {
   createCategory,
   createFamily,
   createFamilyForCategory,
-  type CreateFamilyResult,
+  type CreateFamilyForCategoryResult,
   deleteCategory,
   deleteFamily,
   saveAdminTaxonomyChanges,
@@ -48,7 +48,7 @@ export type TaxonomyCreateResult =
 
 /** What both ways of creating a family report and refresh. */
 function familyCreated(
-  result: CreateFamilyResult,
+  result: CreateFamilyForCategoryResult,
   categoryId: number,
   locale: Locale,
 ): TaxonomyCreateResult {

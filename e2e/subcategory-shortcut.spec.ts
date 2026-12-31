@@ -74,7 +74,7 @@ for (const locale of ["en", "fa"] as Locale[]) {
     await expect(page.locator(`main a[href="/${locale}/f/only-${tag}"]`)).toBeVisible();
   });
 
-  test(`${locale}: staff add products straight into a subcategory`, async ({ page, root, tag }, testInfo) => {
+  test(`${locale}: staff add products straight into a subcategory`, async ({ page, root, tag, isMobile }, testInfo) => {
     const t = getDict(locale);
     const empty = await addCategory(`Empty ${tag}`, `خالی ${tag}`, root);
     await page.setExtraHTTPHeaders(freshAddressHeader());
@@ -82,17 +82,26 @@ for (const locale of ["en", "fa"] as Locale[]) {
     await page.goto(`/${locale}/admin/products?cat=c:${empty.id}`);
     const start = page.getByRole("button", { name: t.taxonomyStartProducts, exact: true });
     await expect(start).toBeVisible();
-    await expectNoAccessibilityViolations(page, testInfo, testInfo.project.name.includes("mobile") ? ".mtx" : ".taxonomy-card");
+    await expectNoAccessibilityViolations(page, testInfo, isMobile ? ".mtx" : ".taxonomy-card");
     await page.screenshot({ path: testInfo.outputPath(`${locale}-empty-subcategory.png`), fullPage: true });
+    if (!isMobile) {
+      const actions = page.locator(".taxonomy-title-actions");
+      for (const name of [t.taxonomyEditImageText, t.taxonomyAddFamily]) {
+        await actions.getByRole("button", { name, exact: true }).click();
+        await expect(start).toBeDisabled();
+        await page.getByRole("button", { name: t.fxCancel, exact: true }).click();
+        await expect(start).toBeEnabled();
+      }
+    }
     await start.click();
 
     // It opens the new table itself, ready for products.
-    await expect(page).toHaveURL(/cat=f(%3A|:)\d+$/);
     await expect(page.getByRole("heading", { name: t.taxonomyCatalogImport })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath(`${locale}-new-table.png`), fullPage: true });
     const families = await sql<{ id: number; slug: string; nameEn: string; nameFa: string }[]>`
       SELECT id, slug, name_en AS "nameEn", name_fa AS "nameFa" FROM product_families WHERE category_id = ${empty.id}`;
     expect(families).toHaveLength(1);
+    await expect(page).toHaveURL((url) => url.searchParams.get("cat") === `f:${families[0].id}`);
     expect(families[0]).toMatchObject({ nameEn: empty.name, nameFa: empty.nameFa });
 
     // A buyer has already seen the parent page without it, so it is cached.

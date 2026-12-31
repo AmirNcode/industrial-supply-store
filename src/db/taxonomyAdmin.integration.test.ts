@@ -495,6 +495,7 @@ test("a subcategory's own table takes its stored names, once, and only where fam
   const root = await createCategory(null, `Start Test ${suffix}`, "");
   assert.ok(root.ok);
   try {
+    assert.deepEqual(await createFamilyForCategory(root.id), { ok: false, reason: "no-category" });
     const named = await createCategory(root.id, `Gas ${suffix}`, `گاز ${suffix}`);
     const english = await createCategory(root.id, `Liquid ${suffix}`, "");
     assert.ok(named.ok && english.ok);
@@ -505,13 +506,20 @@ test("a subcategory's own table takes its stored names, once, and only where fam
       [english.id, `Liquid ${suffix}`, ""],
     ] as const) {
       assert.ok((await createFamilyForCategory(category)).ok);
-      assert.deepEqual(await createFamilyForCategory(category), { ok: false, reason: "duplicate-name" });
+      assert.deepEqual(await createFamilyForCategory(category), { ok: false, reason: "has-families" });
       const rows = await sql<{ nameEn: string; nameFa: string }[]>`
         SELECT name_en AS "nameEn", name_fa AS "nameFa" FROM product_families WHERE category_id = ${category}`;
       assert.deepEqual(rows.map((row) => ({ ...row })), [{ nameEn, nameFa }]);
     }
 
-    assert.deepEqual(await createFamilyForCategory(root.id), { ok: false, reason: "has-subcategories" });
+    const branch = await createCategory(root.id, `Filters ${suffix}`, "");
+    assert.ok(branch.ok);
+    const leaf = await createCategory(branch.id, `Water ${suffix}`, "");
+    assert.ok(leaf.ok);
+    assert.ok((await createFamily(leaf.id, `Strainers ${suffix}`, "")).ok);
+    assert.deepEqual(await createFamilyForCategory(leaf.id), { ok: false, reason: "has-families" });
+    assert.deepEqual(await createFamilyForCategory(branch.id), { ok: false, reason: "has-subcategories" });
+    assert.deepEqual(await createFamilyForCategory(root.id), { ok: false, reason: "no-category" });
     assert.deepEqual(await createFamilyForCategory(2147483647), { ok: false, reason: "no-category" });
   } finally {
     await sql`DELETE FROM categories WHERE id = ${root.id}`;

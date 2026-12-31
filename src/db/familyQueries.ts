@@ -1,5 +1,6 @@
 import { retiredFamilySlugs } from "@/lib/siteDomains";
 import "server-only";
+import type { TransactionSql } from "postgres";
 import type { SoldBy } from "@/lib/soldBy";
 import { sql } from "./index";
 import { lockPartNumberWrites } from "./partNumberQueries";
@@ -598,16 +599,22 @@ export type CreateFamilyResult =
       reason: "no-category" | "no-name" | "has-subcategories" | "duplicate-name";
     };
 
+export type CreateFamilyForCategoryResult = CreateFamilyResult | { ok: false; reason: "has-families" };
+
+function familyNames(nameEn: string, nameFa: string) {
+  const en = nameEn.trim().replace(/\s+/g, " ");
+  // A family with no English name has no slug and no table heading.
+  if (!en) return null;
+  return { en, fa: nameFa.trim().replace(/\s+/g, " ") };
+}
+
 export async function createFamily(
   categoryId: number,
   nameEn: string,
   nameFa: string,
 ): Promise<CreateFamilyResult> {
-  const en = nameEn.trim().replace(/\s+/g, " ");
-  // A family with no English name has no slug and no table heading.
-  if (en === "") return { ok: false, reason: "no-name" };
-  const fa = nameFa.trim().replace(/\s+/g, " ");
-  const normalized = normalizeTaxonomyName(en);
+  const names = familyNames(nameEn, nameFa);
+  if (!names) return { ok: false, reason: "no-name" };
 
   return sql.begin(async (tx) => {
     await tx`SELECT pg_advisory_xact_lock(hashtext('admin-taxonomy-create'))`;
@@ -617,45 +624,54 @@ export async function createFamily(
     `;
     if (!category) return { ok: false as const, reason: "no-category" as const };
 
-    const [child] = await tx<{ id: number }[]>`
-      SELECT id FROM categories WHERE parent_id = ${categoryId} LIMIT 1
-    `;
-    if (child) {
-      return { ok: false as const, reason: "has-subcategories" as const };
-    }
-
-    const [duplicate] = await tx<{ id: number }[]>`
-      SELECT id FROM product_families
-      WHERE category_id = ${categoryId}
-        AND lower(regexp_replace(btrim(name_en), '\\s+', ' ', 'g')) = ${normalized}
-      LIMIT 1
-    `;
-    if (duplicate) {
-      return { ok: false as const, reason: "duplicate-name" as const };
-    }
-
-    const base = familySlug(en);
-    const existing = await tx<{ slug: string }[]>`
-      SELECT slug FROM product_families
-      WHERE slug = ${base} OR slug LIKE ${base + "-%"}
-    `;
-    const slugs = new Set(existing.map((row) => row.slug));
-    let suffix = 1;
-    let slug = base;
-    while (slugs.has(slug) || retiredFamilySlugs.has(slug)) slug = `${base}-${++suffix}`;
-
-    const [row] = await tx<{ id: number; slug: string }[]>`
-      INSERT INTO product_families (slug, category_id, name_en, name_fa, sort)
-      VALUES (
-        ${slug}, ${categoryId}, ${en}, ${fa},
-        (SELECT COALESCE(max(sort), 0) + 1
-         FROM product_families WHERE category_id = ${categoryId})
-      )
-      RETURNING id, slug
-    `;
-
-    return { ok: true as const, id: row.id, slug: row.slug };
+    return insertFamily(tx, categoryId, names);
   });
+}
+
+async function insertFamily(
+  tx: TransactionSql<Record<string, never>>,
+  categoryId: number,
+  { en, fa }: { en: string; fa: string },
+): Promise<CreateFamilyResult> {
+  const [child] = await tx<{ id: number }[]>`
+    SELECT id FROM categories WHERE parent_id = ${categoryId} LIMIT 1
+  `;
+  if (child) {
+    return { ok: false, reason: "has-subcategories" };
+  }
+
+  const normalized = normalizeTaxonomyName(en);
+  const [duplicate] = await tx<{ id: number }[]>`
+    SELECT id FROM product_families
+    WHERE category_id = ${categoryId}
+      AND lower(regexp_replace(btrim(name_en), '\\s+', ' ', 'g')) = ${normalized}
+    LIMIT 1
+  `;
+  if (duplicate) {
+    return { ok: false, reason: "duplicate-name" };
+  }
+
+  const base = familySlug(en);
+  const existing = await tx<{ slug: string }[]>`
+    SELECT slug FROM product_families
+    WHERE slug = ${base} OR slug LIKE ${base + "-%"}
+  `;
+  const slugs = new Set(existing.map((row) => row.slug));
+  let suffix = 1;
+  let slug = base;
+  while (slugs.has(slug) || retiredFamilySlugs.has(slug)) slug = `${base}-${++suffix}`;
+
+  const [row] = await tx<{ id: number; slug: string }[]>`
+    INSERT INTO product_families (slug, category_id, name_en, name_fa, sort)
+    VALUES (
+      ${slug}, ${categoryId}, ${en}, ${fa},
+      (SELECT COALESCE(max(sort), 0) + 1
+       FROM product_families WHERE category_id = ${categoryId})
+    )
+    RETURNING id, slug
+  `;
+
+  return { ok: true, id: row.id, slug: row.slug };
 }
 
 /**
@@ -665,12 +681,26 @@ export async function createFamily(
  * Both names are the ones staff typed for the subcategory. An empty Persian
  * name stays empty, so the table shows the English one like its subcategory.
  */
-export async function createFamilyForCategory(categoryId: number): Promise<CreateFamilyResult> {
-  const [category] = await sql<{ nameEn: string; nameFa: string }[]>`
-    SELECT name_en AS "nameEn", name_fa AS "nameFa" FROM categories WHERE id = ${categoryId}
-  `;
-  if (!category) return { ok: false, reason: "no-category" };
-  return createFamily(categoryId, category.nameEn, category.nameFa);
+export async function createFamilyForCategory(categoryId: number): Promise<CreateFamilyForCategoryResult> {
+  return sql.begin(async (tx) => {
+    await tx`SELECT pg_advisory_xact_lock(hashtext('admin-taxonomy-create'))`;
+
+    // Renames don't take the creation lock. Keep the names current through the insert.
+    const [category] = await tx<{ depth: number; nameEn: string; nameFa: string }[]>`
+      SELECT depth, name_en AS "nameEn", name_fa AS "nameFa"
+      FROM categories WHERE id = ${categoryId} FOR UPDATE
+    `;
+    if (!category || category.depth === 0) return { ok: false as const, reason: "no-category" as const };
+
+    const [family] = await tx<{ id: number }[]>`
+      SELECT id FROM product_families WHERE category_id = ${categoryId} LIMIT 1
+    `;
+    if (family) return { ok: false as const, reason: "has-families" as const };
+
+    const names = familyNames(category.nameEn, category.nameFa);
+    if (!names) return { ok: false as const, reason: "no-name" as const };
+    return insertFamily(tx, categoryId, names);
+  });
 }
 
 /** Package or unit, for one family. False when the family no longer exists. */
