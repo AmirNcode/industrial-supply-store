@@ -119,3 +119,33 @@ for (const locale of ["en", "fa"] as Locale[]) {
     await expect(page).toHaveURL(new RegExp(`/${locale}/f/${families[0].slug}$`));
   });
 }
+
+test("a slow answer does not take staff away from what they started meanwhile", async ({ page, root, tag, isMobile }) => {
+  const t = getDict("en");
+  const empty = await addCategory(`Slow ${tag}`, "", root);
+  const address = `/en/admin/products?cat=c:${empty.id}`;
+  await page.setExtraHTTPHeaders(freshAddressHeader());
+  await adminSignIn(page, "en");
+  await page.goto(address);
+
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route("**/admin/products**", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const response = await route.fetch();
+    await held;
+    await route.fulfill({ response });
+  });
+  await page.getByRole("button", { name: t.taxonomyStartProducts, exact: true }).click();
+  await page.getByRole("button", { name: `+ ${t.taxonomyProductFamily}`, exact: true }).click();
+  const name = isMobile
+    ? page.getByRole("dialog").getByLabel(t.catalogEditNameEn)
+    : page.locator(".taxonomy-create-form input");
+  await name.fill("Half-typed name");
+  answer();
+
+  // The refreshed tree is the sign that the answer has been handled.
+  await expect(page.getByRole("button", { name: t.taxonomyStartProducts, exact: true })).toHaveCount(0);
+  await expect(name).toHaveValue("Half-typed name");
+  expect(new URL(page.url()).searchParams.get("cat")).toBe(`c:${empty.id}`);
+});
